@@ -1,32 +1,32 @@
 {
-  "generated_at": "2026-12-17T01:00:26+08:00",
+  "generated_at": "2026-12-17T01:30:19+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 13018,
-    "paired_hours_count": 217
+    "observations_1min_count": 13048,
+    "paired_hours_count": 218
   },
   "current": {
-    "observed_at": "2026-12-17T00:58:00+08:00",
-    "temp_out": 18.8,
-    "heat_index": 19.5,
-    "wind_chill": 18.8,
+    "observed_at": "2026-12-17T01:28:00+08:00",
+    "temp_out": 18.9,
+    "heat_index": 19.6,
+    "wind_chill": 18.9,
     "humidity_out": 89,
-    "dew_point": 17.0,
+    "dew_point": 17.1,
     "dew_point_spread": 1.8,
     "moisture_label": "偏潮濕",
-    "barometer_raw": 1020.4,
-    "barometer_msl": 1019.3,
-    "barometer_delta_3h": -0.4,
-    "wind_dir": "E",
-    "wind_dir_zh": "東風",
-    "wind_dir_deg": 90.0,
-    "wind_speed": 3.2,
-    "wind_gust": 4.8,
-    "wind_speed_10m": 3.2,
+    "barometer_raw": 1020.2,
+    "barometer_msl": 1019.1,
+    "barometer_delta_3h": -0.5,
+    "wind_dir": "WNW",
+    "wind_dir_zh": "西偏西北風",
+    "wind_dir_deg": 292.5,
+    "wind_speed": 8.0,
+    "wind_gust": 12.9,
+    "wind_speed_10m": 4.8,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
@@ -34,21 +34,21 @@
     "uv_index": 0.0,
     "today_high_temp": 19.0,
     "today_high_temp_time": "00:03",
-    "today_low_temp": 18.8,
-    "today_low_temp_time": "00:58",
+    "today_low_temp": 18.7,
+    "today_low_temp_time": "01:04",
     "today_high_uv": 0.0,
     "today_high_solar": 0
   },
   "nowcast": {
     "zambretti": {
-      "z_score": 2,
-      "pressure_msl_calibrated": 1019.3,
-      "summary": "大致天晴，天色良好",
+      "z_score": 5,
+      "pressure_msl_calibrated": 1019.1,
+      "summary": "大致天晴，或有零星驟雨",
       "trend": {
         "code": "steady",
         "label": "平穩",
         "arrow": "→",
-        "delta_3h": -0.4
+        "delta_3h": -0.5
       }
     },
     "solar_drop": {
@@ -76,39 +76,39 @@
       {
         "place": "筲箕灣",
         "temp": 19.0,
-        "recorded_at": "2026-12-17T00:00:00+08:00",
-        "siusaiwan_diff": -0.2
+        "recorded_at": "2026-12-17T01:00:00+08:00",
+        "siusaiwan_diff": -0.1
       },
       {
         "place": "將軍澳",
-        "temp": 19.0,
-        "recorded_at": "2026-12-17T00:00:00+08:00",
-        "siusaiwan_diff": -0.2
+        "temp": 18.0,
+        "recorded_at": "2026-12-17T01:00:00+08:00",
+        "siusaiwan_diff": 0.9
       },
       {
         "place": "香港天文台",
         "temp": 20.0,
-        "recorded_at": "2026-12-17T00:00:00+08:00",
-        "siusaiwan_diff": -1.2
+        "recorded_at": "2026-12-17T01:00:00+08:00",
+        "siusaiwan_diff": -1.1
       },
       {
         "place": "跑馬地",
         "temp": 20.0,
-        "recorded_at": "2026-12-17T00:00:00+08:00",
-        "siusaiwan_diff": -1.2
+        "recorded_at": "2026-12-17T01:00:00+08:00",
+        "siusaiwan_diff": -1.1
       },
       {
         "place": "赤柱",
         "temp": 19.0,
-        "recorded_at": "2026-12-17T00:00:00+08:00",
-        "siusaiwan_diff": -0.2
+        "recorded_at": "2026-12-17T01:00:00+08:00",
+        "siusaiwan_diff": -0.1
       }
     ],
     "eastern_district_rain_1h_mm": 0.0,
     "north_point_sea_temp_c": 23.0
   },
   "hko": {
-    "status_updated_at": "2026-12-17T00:02:00+08:00",
+    "status_updated_at": "2026-12-17T01:02:00+08:00",
     "icons": [
       60
     ],
@@ -233,17 +233,6 @@
     ]
   },
   "history_24h": [
-    {
-      "time": "2026-12-16T01:00:00+08:00",
-      "hour_label": "12/16 01:00",
-      "actual_temp": 20.21,
-      "model_temp": 19.3,
-      "actual_hum": 86.4,
-      "actual_barometer": 1022.24,
-      "actual_rain": 0.0,
-      "actual_wind_speed": 9.13,
-      "actual_solar_rad": 0.0
-    },
     {
       "time": "2026-12-16T02:00:00+08:00",
       "hour_label": "12/16 02:00",
@@ -489,44 +478,36 @@
     {
       "time": "2026-12-17T00:00:00+08:00",
       "hour_label": "12/17 00:00",
-      "actual_temp": 18.92,
+      "actual_temp": 18.91,
       "model_temp": 14.9,
       "actual_hum": 88.4,
       "actual_barometer": 1020.58,
       "actual_rain": 0.0,
-      "actual_wind_speed": 3.36,
+      "actual_wind_speed": 3.41,
+      "actual_solar_rad": 0.0
+    },
+    {
+      "time": "2026-12-17T01:00:00+08:00",
+      "hour_label": "12/17 01:00",
+      "actual_temp": 18.85,
+      "model_temp": 14.6,
+      "actual_hum": 89.0,
+      "actual_barometer": 1020.33,
+      "actual_rain": 0.0,
+      "actual_wind_speed": 3.92,
       "actual_solar_rad": 0.0
     }
   ],
   "forecast_48h": [
     {
-      "time": "2026-12-17T01:00:00+08:00",
-      "hour_label": "12/17 01:00",
-      "lead_hours": 1,
-      "model_temp": 14.6,
-      "corrected_temp": 17.8,
-      "temp_adjustment": 3.2,
-      "model_hum": 82.0,
-      "corrected_hum": 88,
-      "precip_prob": 12.0,
-      "rain": 0.0,
-      "wind_speed": 10.1,
-      "wind_dir": "NNE",
-      "cloud_cover": 77.0,
-      "pressure_msl": 1019.5,
-      "weather_code": 51,
-      "weather_label": "微雨",
-      "weather_icon": "🌦️"
-    },
-    {
       "time": "2026-12-17T02:00:00+08:00",
       "hour_label": "12/17 02:00",
-      "lead_hours": 2,
+      "lead_hours": 1,
       "model_temp": 14.6,
-      "corrected_temp": 17.1,
-      "temp_adjustment": 2.5,
+      "corrected_temp": 18.0,
+      "temp_adjustment": 3.4,
       "model_hum": 82.0,
-      "corrected_hum": 87,
+      "corrected_hum": 88,
       "precip_prob": 14.0,
       "rain": 0.1,
       "wind_speed": 9.2,
@@ -540,10 +521,10 @@
     {
       "time": "2026-12-17T03:00:00+08:00",
       "hour_label": "12/17 03:00",
-      "lead_hours": 3,
+      "lead_hours": 2,
       "model_temp": 14.6,
-      "corrected_temp": 16.9,
-      "temp_adjustment": 2.3,
+      "corrected_temp": 17.4,
+      "temp_adjustment": 2.8,
       "model_hum": 83.0,
       "corrected_hum": 88,
       "precip_prob": 10.0,
@@ -559,12 +540,12 @@
     {
       "time": "2026-12-17T04:00:00+08:00",
       "hour_label": "12/17 04:00",
-      "lead_hours": 4,
+      "lead_hours": 3,
       "model_temp": 14.5,
-      "corrected_temp": 16.8,
-      "temp_adjustment": 2.3,
+      "corrected_temp": 17.2,
+      "temp_adjustment": 2.7,
       "model_hum": 83.0,
-      "corrected_hum": 87,
+      "corrected_hum": 88,
       "precip_prob": 4.0,
       "rain": 0.0,
       "wind_speed": 10.1,
@@ -578,12 +559,12 @@
     {
       "time": "2026-12-17T05:00:00+08:00",
       "hour_label": "12/17 05:00",
-      "lead_hours": 5,
+      "lead_hours": 4,
       "model_temp": 14.8,
-      "corrected_temp": 17.1,
-      "temp_adjustment": 2.3,
+      "corrected_temp": 17.4,
+      "temp_adjustment": 2.6,
       "model_hum": 83.0,
-      "corrected_hum": 87,
+      "corrected_hum": 88,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 10.4,
@@ -597,12 +578,12 @@
     {
       "time": "2026-12-17T06:00:00+08:00",
       "hour_label": "12/17 06:00",
-      "lead_hours": 6,
+      "lead_hours": 5,
       "model_temp": 15.0,
-      "corrected_temp": 17.4,
-      "temp_adjustment": 2.4,
+      "corrected_temp": 17.6,
+      "temp_adjustment": 2.6,
       "model_hum": 81.0,
-      "corrected_hum": 85,
+      "corrected_hum": 86,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 9.9,
@@ -616,10 +597,10 @@
     {
       "time": "2026-12-17T07:00:00+08:00",
       "hour_label": "12/17 07:00",
-      "lead_hours": 7,
+      "lead_hours": 6,
       "model_temp": 15.0,
-      "corrected_temp": 17.2,
-      "temp_adjustment": 2.2,
+      "corrected_temp": 17.4,
+      "temp_adjustment": 2.4,
       "model_hum": 82.0,
       "corrected_hum": 86,
       "precip_prob": 2.0,
@@ -635,10 +616,10 @@
     {
       "time": "2026-12-17T08:00:00+08:00",
       "hour_label": "12/17 08:00",
-      "lead_hours": 8,
+      "lead_hours": 7,
       "model_temp": 15.7,
-      "corrected_temp": 17.5,
-      "temp_adjustment": 1.8,
+      "corrected_temp": 17.6,
+      "temp_adjustment": 1.9,
       "model_hum": 80.0,
       "corrected_hum": 84,
       "precip_prob": 4.0,
@@ -654,10 +635,10 @@
     {
       "time": "2026-12-17T09:00:00+08:00",
       "hour_label": "12/17 09:00",
-      "lead_hours": 9,
+      "lead_hours": 8,
       "model_temp": 16.2,
-      "corrected_temp": 17.4,
-      "temp_adjustment": 1.2,
+      "corrected_temp": 17.6,
+      "temp_adjustment": 1.4,
       "model_hum": 76.0,
       "corrected_hum": 80,
       "precip_prob": 6.0,
@@ -673,12 +654,12 @@
     {
       "time": "2026-12-17T10:00:00+08:00",
       "hour_label": "12/17 10:00",
-      "lead_hours": 10,
+      "lead_hours": 9,
       "model_temp": 17.5,
-      "corrected_temp": 18.3,
-      "temp_adjustment": 0.8,
+      "corrected_temp": 18.4,
+      "temp_adjustment": 0.9,
       "model_hum": 73.0,
-      "corrected_hum": 78,
+      "corrected_hum": 79,
       "precip_prob": 9.0,
       "rain": 0.0,
       "wind_speed": 13.3,
@@ -692,10 +673,10 @@
     {
       "time": "2026-12-17T11:00:00+08:00",
       "hour_label": "12/17 11:00",
-      "lead_hours": 11,
+      "lead_hours": 10,
       "model_temp": 19.2,
-      "corrected_temp": 19.6,
-      "temp_adjustment": 0.4,
+      "corrected_temp": 19.7,
+      "temp_adjustment": 0.5,
       "model_hum": 70.0,
       "corrected_hum": 77,
       "precip_prob": 10.0,
@@ -711,10 +692,10 @@
     {
       "time": "2026-12-17T12:00:00+08:00",
       "hour_label": "12/17 12:00",
-      "lead_hours": 12,
+      "lead_hours": 11,
       "model_temp": 20.2,
-      "corrected_temp": 20.2,
-      "temp_adjustment": 0.0,
+      "corrected_temp": 20.3,
+      "temp_adjustment": 0.1,
       "model_hum": 70.0,
       "corrected_hum": 79,
       "precip_prob": 9.0,
@@ -730,7 +711,7 @@
     {
       "time": "2026-12-17T13:00:00+08:00",
       "hour_label": "12/17 13:00",
-      "lead_hours": 13,
+      "lead_hours": 12,
       "model_temp": 20.3,
       "corrected_temp": 20.0,
       "temp_adjustment": -0.3,
@@ -749,7 +730,7 @@
     {
       "time": "2026-12-17T14:00:00+08:00",
       "hour_label": "12/17 14:00",
-      "lead_hours": 14,
+      "lead_hours": 13,
       "model_temp": 20.5,
       "corrected_temp": 19.9,
       "temp_adjustment": -0.6,
@@ -768,7 +749,7 @@
     {
       "time": "2026-12-17T15:00:00+08:00",
       "hour_label": "12/17 15:00",
-      "lead_hours": 15,
+      "lead_hours": 14,
       "model_temp": 20.4,
       "corrected_temp": 19.9,
       "temp_adjustment": -0.5,
@@ -787,7 +768,7 @@
     {
       "time": "2026-12-17T16:00:00+08:00",
       "hour_label": "12/17 16:00",
-      "lead_hours": 16,
+      "lead_hours": 15,
       "model_temp": 20.5,
       "corrected_temp": 20.3,
       "temp_adjustment": -0.2,
@@ -806,7 +787,7 @@
     {
       "time": "2026-12-17T17:00:00+08:00",
       "hour_label": "12/17 17:00",
-      "lead_hours": 17,
+      "lead_hours": 16,
       "model_temp": 20.3,
       "corrected_temp": 20.4,
       "temp_adjustment": 0.1,
@@ -825,10 +806,10 @@
     {
       "time": "2026-12-17T18:00:00+08:00",
       "hour_label": "12/17 18:00",
-      "lead_hours": 18,
+      "lead_hours": 17,
       "model_temp": 20.1,
-      "corrected_temp": 20.6,
-      "temp_adjustment": 0.5,
+      "corrected_temp": 20.7,
+      "temp_adjustment": 0.6,
       "model_hum": 87.0,
       "corrected_hum": 93,
       "precip_prob": 7.0,
@@ -844,7 +825,7 @@
     {
       "time": "2026-12-17T19:00:00+08:00",
       "hour_label": "12/17 19:00",
-      "lead_hours": 19,
+      "lead_hours": 18,
       "model_temp": 20.1,
       "corrected_temp": 21.0,
       "temp_adjustment": 0.9,
@@ -863,7 +844,7 @@
     {
       "time": "2026-12-17T20:00:00+08:00",
       "hour_label": "12/17 20:00",
-      "lead_hours": 20,
+      "lead_hours": 19,
       "model_temp": 19.9,
       "corrected_temp": 20.9,
       "temp_adjustment": 1.0,
@@ -882,7 +863,7 @@
     {
       "time": "2026-12-17T21:00:00+08:00",
       "hour_label": "12/17 21:00",
-      "lead_hours": 21,
+      "lead_hours": 20,
       "model_temp": 19.7,
       "corrected_temp": 20.9,
       "temp_adjustment": 1.2,
@@ -901,7 +882,7 @@
     {
       "time": "2026-12-17T22:00:00+08:00",
       "hour_label": "12/17 22:00",
-      "lead_hours": 22,
+      "lead_hours": 21,
       "model_temp": 19.6,
       "corrected_temp": 21.2,
       "temp_adjustment": 1.6,
@@ -920,7 +901,7 @@
     {
       "time": "2026-12-17T23:00:00+08:00",
       "hour_label": "12/17 23:00",
-      "lead_hours": 23,
+      "lead_hours": 22,
       "model_temp": 19.8,
       "corrected_temp": 21.6,
       "temp_adjustment": 1.8,
@@ -939,12 +920,12 @@
     {
       "time": "2026-12-18T00:00:00+08:00",
       "hour_label": "12/18 00:00",
-      "lead_hours": 24,
+      "lead_hours": 23,
       "model_temp": 19.7,
-      "corrected_temp": 21.4,
-      "temp_adjustment": 1.7,
+      "corrected_temp": 21.5,
+      "temp_adjustment": 1.8,
       "model_hum": 90.0,
-      "corrected_hum": 93,
+      "corrected_hum": 94,
       "precip_prob": 21.0,
       "rain": 0.2,
       "wind_speed": 21.2,
@@ -958,12 +939,12 @@
     {
       "time": "2026-12-18T01:00:00+08:00",
       "hour_label": "12/18 01:00",
-      "lead_hours": 25,
+      "lead_hours": 24,
       "model_temp": 19.5,
-      "corrected_temp": 21.0,
-      "temp_adjustment": 1.5,
+      "corrected_temp": 21.2,
+      "temp_adjustment": 1.7,
       "model_hum": 91.0,
-      "corrected_hum": 94,
+      "corrected_hum": 95,
       "precip_prob": 18.0,
       "rain": 0.1,
       "wind_speed": 19.4,
@@ -977,10 +958,10 @@
     {
       "time": "2026-12-18T02:00:00+08:00",
       "hour_label": "12/18 02:00",
-      "lead_hours": 26,
+      "lead_hours": 25,
       "model_temp": 19.3,
-      "corrected_temp": 20.6,
-      "temp_adjustment": 1.3,
+      "corrected_temp": 20.7,
+      "temp_adjustment": 1.4,
       "model_hum": 91.0,
       "corrected_hum": 94,
       "precip_prob": 16.0,
@@ -996,7 +977,7 @@
     {
       "time": "2026-12-18T03:00:00+08:00",
       "hour_label": "12/18 03:00",
-      "lead_hours": 27,
+      "lead_hours": 26,
       "model_temp": 19.2,
       "corrected_temp": 20.5,
       "temp_adjustment": 1.3,
@@ -1015,7 +996,7 @@
     {
       "time": "2026-12-18T04:00:00+08:00",
       "hour_label": "12/18 04:00",
-      "lead_hours": 28,
+      "lead_hours": 27,
       "model_temp": 19.1,
       "corrected_temp": 20.7,
       "temp_adjustment": 1.6,
@@ -1034,7 +1015,7 @@
     {
       "time": "2026-12-18T05:00:00+08:00",
       "hour_label": "12/18 05:00",
-      "lead_hours": 29,
+      "lead_hours": 28,
       "model_temp": 19.0,
       "corrected_temp": 20.8,
       "temp_adjustment": 1.8,
@@ -1053,7 +1034,7 @@
     {
       "time": "2026-12-18T06:00:00+08:00",
       "hour_label": "12/18 06:00",
-      "lead_hours": 30,
+      "lead_hours": 29,
       "model_temp": 19.0,
       "corrected_temp": 21.0,
       "temp_adjustment": 2.0,
@@ -1072,7 +1053,7 @@
     {
       "time": "2026-12-18T07:00:00+08:00",
       "hour_label": "12/18 07:00",
-      "lead_hours": 31,
+      "lead_hours": 30,
       "model_temp": 18.9,
       "corrected_temp": 20.8,
       "temp_adjustment": 1.9,
@@ -1091,7 +1072,7 @@
     {
       "time": "2026-12-18T08:00:00+08:00",
       "hour_label": "12/18 08:00",
-      "lead_hours": 32,
+      "lead_hours": 31,
       "model_temp": 19.3,
       "corrected_temp": 20.8,
       "temp_adjustment": 1.5,
@@ -1110,7 +1091,7 @@
     {
       "time": "2026-12-18T09:00:00+08:00",
       "hour_label": "12/18 09:00",
-      "lead_hours": 33,
+      "lead_hours": 32,
       "model_temp": 19.9,
       "corrected_temp": 21.0,
       "temp_adjustment": 1.1,
@@ -1129,7 +1110,7 @@
     {
       "time": "2026-12-18T10:00:00+08:00",
       "hour_label": "12/18 10:00",
-      "lead_hours": 34,
+      "lead_hours": 33,
       "model_temp": 20.1,
       "corrected_temp": 20.8,
       "temp_adjustment": 0.7,
@@ -1148,7 +1129,7 @@
     {
       "time": "2026-12-18T11:00:00+08:00",
       "hour_label": "12/18 11:00",
-      "lead_hours": 35,
+      "lead_hours": 34,
       "model_temp": 21.2,
       "corrected_temp": 21.5,
       "temp_adjustment": 0.3,
@@ -1167,7 +1148,7 @@
     {
       "time": "2026-12-18T12:00:00+08:00",
       "hour_label": "12/18 12:00",
-      "lead_hours": 36,
+      "lead_hours": 35,
       "model_temp": 20.8,
       "corrected_temp": 20.8,
       "temp_adjustment": 0.0,
@@ -1186,7 +1167,7 @@
     {
       "time": "2026-12-18T13:00:00+08:00",
       "hour_label": "12/18 13:00",
-      "lead_hours": 37,
+      "lead_hours": 36,
       "model_temp": 21.4,
       "corrected_temp": 21.0,
       "temp_adjustment": -0.4,
@@ -1205,7 +1186,7 @@
     {
       "time": "2026-12-18T14:00:00+08:00",
       "hour_label": "12/18 14:00",
-      "lead_hours": 38,
+      "lead_hours": 37,
       "model_temp": 21.3,
       "corrected_temp": 20.7,
       "temp_adjustment": -0.6,
@@ -1224,7 +1205,7 @@
     {
       "time": "2026-12-18T15:00:00+08:00",
       "hour_label": "12/18 15:00",
-      "lead_hours": 39,
+      "lead_hours": 38,
       "model_temp": 20.9,
       "corrected_temp": 20.4,
       "temp_adjustment": -0.5,
@@ -1243,7 +1224,7 @@
     {
       "time": "2026-12-18T16:00:00+08:00",
       "hour_label": "12/18 16:00",
-      "lead_hours": 40,
+      "lead_hours": 39,
       "model_temp": 20.6,
       "corrected_temp": 20.3,
       "temp_adjustment": -0.3,
@@ -1262,7 +1243,7 @@
     {
       "time": "2026-12-18T17:00:00+08:00",
       "hour_label": "12/18 17:00",
-      "lead_hours": 41,
+      "lead_hours": 40,
       "model_temp": 20.2,
       "corrected_temp": 20.3,
       "temp_adjustment": 0.1,
@@ -1281,7 +1262,7 @@
     {
       "time": "2026-12-18T18:00:00+08:00",
       "hour_label": "12/18 18:00",
-      "lead_hours": 42,
+      "lead_hours": 41,
       "model_temp": 20.2,
       "corrected_temp": 20.7,
       "temp_adjustment": 0.5,
@@ -1300,7 +1281,7 @@
     {
       "time": "2026-12-18T19:00:00+08:00",
       "hour_label": "12/18 19:00",
-      "lead_hours": 43,
+      "lead_hours": 42,
       "model_temp": 20.4,
       "corrected_temp": 21.3,
       "temp_adjustment": 0.9,
@@ -1319,7 +1300,7 @@
     {
       "time": "2026-12-18T20:00:00+08:00",
       "hour_label": "12/18 20:00",
-      "lead_hours": 44,
+      "lead_hours": 43,
       "model_temp": 20.3,
       "corrected_temp": 21.3,
       "temp_adjustment": 1.0,
@@ -1338,7 +1319,7 @@
     {
       "time": "2026-12-18T21:00:00+08:00",
       "hour_label": "12/18 21:00",
-      "lead_hours": 45,
+      "lead_hours": 44,
       "model_temp": 20.2,
       "corrected_temp": 21.4,
       "temp_adjustment": 1.2,
@@ -1357,7 +1338,7 @@
     {
       "time": "2026-12-18T22:00:00+08:00",
       "hour_label": "12/18 22:00",
-      "lead_hours": 46,
+      "lead_hours": 45,
       "model_temp": 20.1,
       "corrected_temp": 21.7,
       "temp_adjustment": 1.6,
@@ -1376,7 +1357,7 @@
     {
       "time": "2026-12-18T23:00:00+08:00",
       "hour_label": "12/18 23:00",
-      "lead_hours": 47,
+      "lead_hours": 46,
       "model_temp": 20.2,
       "corrected_temp": 22.0,
       "temp_adjustment": 1.8,
@@ -1395,12 +1376,12 @@
     {
       "time": "2026-12-19T00:00:00+08:00",
       "hour_label": "12/19 00:00",
-      "lead_hours": 48,
+      "lead_hours": 47,
       "model_temp": 20.2,
-      "corrected_temp": 21.9,
-      "temp_adjustment": 1.7,
+      "corrected_temp": 22.0,
+      "temp_adjustment": 1.8,
       "model_hum": 91.0,
-      "corrected_hum": 94,
+      "corrected_hum": 95,
       "precip_prob": 37.0,
       "rain": 0.0,
       "wind_speed": 18.4,
@@ -1410,32 +1391,51 @@
       "weather_code": 3,
       "weather_label": "大致多雲",
       "weather_icon": "☁️"
+    },
+    {
+      "time": "2026-12-19T01:00:00+08:00",
+      "hour_label": "12/19 01:00",
+      "lead_hours": 48,
+      "model_temp": 20.0,
+      "corrected_temp": 21.7,
+      "temp_adjustment": 1.7,
+      "model_hum": 91.0,
+      "corrected_hum": 95,
+      "precip_prob": 39.0,
+      "rain": 0.1,
+      "wind_speed": 18.4,
+      "wind_dir": "ENE",
+      "cloud_cover": 100.0,
+      "pressure_msl": 1018.4,
+      "weather_code": 51,
+      "weather_label": "微雨",
+      "weather_icon": "🌦️"
     }
   ],
   "microclimate_profile": {
-    "sample_hours": 217,
-    "global_temp_bias_c": 0.92,
+    "sample_hours": 218,
+    "global_temp_bias_c": 0.94,
     "global_hum_bias_pct": 5.4,
     "global_pressure_bias_hpa": 1.14,
-    "current_temp_residual_c": 2.16,
+    "current_temp_residual_c": 2.64,
     "hourly_curve": [
       {
         "hour": 0,
         "label": "00:00",
-        "temp_bias_c": 1.74,
-        "hum_bias_pct": 3.4
+        "temp_bias_c": 1.8,
+        "hum_bias_pct": 3.5
       },
       {
         "hour": 1,
         "label": "01:00",
-        "temp_bias_c": 1.53,
-        "hum_bias_pct": 3.4
+        "temp_bias_c": 1.66,
+        "hum_bias_pct": 3.5
       },
       {
         "hour": 2,
         "label": "02:00",
-        "temp_bias_c": 1.31,
-        "hum_bias_pct": 3.2
+        "temp_bias_c": 1.38,
+        "hum_bias_pct": 3.3
       },
       {
         "hour": 3,
@@ -1569,60 +1569,60 @@
     "evaluated": true,
     "method": "嚴格因果滾動回測（僅使用過去實測學習日變化偏差＋短期殘差衰減）",
     "min_train_hours": 48,
-    "total_paired_hours": 217,
+    "total_paired_hours": 218,
     "horizons": [
       {
         "lead_hours": 1,
-        "samples": 168,
-        "temp_raw_mae_c": 1.56,
+        "samples": 169,
+        "temp_raw_mae_c": 1.58,
         "temp_corrected_mae_c": 0.57,
-        "temp_raw_rmse_c": 1.88,
+        "temp_raw_rmse_c": 1.9,
         "temp_corrected_rmse_c": 0.72,
-        "temp_mae_improvement_pct": 63.6,
+        "temp_mae_improvement_pct": 63.8,
         "hum_raw_mae_pct": 7.6,
         "hum_corrected_mae_pct": 2.7
       },
       {
         "lead_hours": 3,
-        "samples": 166,
-        "temp_raw_mae_c": 1.56,
+        "samples": 167,
+        "temp_raw_mae_c": 1.58,
         "temp_corrected_mae_c": 0.96,
-        "temp_raw_rmse_c": 1.89,
-        "temp_corrected_rmse_c": 1.18,
-        "temp_mae_improvement_pct": 38.8,
+        "temp_raw_rmse_c": 1.91,
+        "temp_corrected_rmse_c": 1.19,
+        "temp_mae_improvement_pct": 39.1,
         "hum_raw_mae_pct": 7.5,
-        "hum_corrected_mae_pct": 4.7
+        "hum_corrected_mae_pct": 4.6
       },
       {
         "lead_hours": 6,
-        "samples": 163,
-        "temp_raw_mae_c": 1.56,
-        "temp_corrected_mae_c": 1.12,
-        "temp_raw_rmse_c": 1.89,
-        "temp_corrected_rmse_c": 1.37,
-        "temp_mae_improvement_pct": 28.0,
+        "samples": 164,
+        "temp_raw_mae_c": 1.57,
+        "temp_corrected_mae_c": 1.13,
+        "temp_raw_rmse_c": 1.91,
+        "temp_corrected_rmse_c": 1.38,
+        "temp_mae_improvement_pct": 28.2,
         "hum_raw_mae_pct": 7.4,
         "hum_corrected_mae_pct": 5.5
       },
       {
         "lead_hours": 12,
-        "samples": 157,
-        "temp_raw_mae_c": 1.51,
-        "temp_corrected_mae_c": 1.12,
-        "temp_raw_rmse_c": 1.83,
-        "temp_corrected_rmse_c": 1.34,
-        "temp_mae_improvement_pct": 26.0,
+        "samples": 158,
+        "temp_raw_mae_c": 1.53,
+        "temp_corrected_mae_c": 1.13,
+        "temp_raw_rmse_c": 1.86,
+        "temp_corrected_rmse_c": 1.35,
+        "temp_mae_improvement_pct": 26.2,
         "hum_raw_mae_pct": 7.2,
         "hum_corrected_mae_pct": 5.7
       },
       {
         "lead_hours": 24,
-        "samples": 145,
-        "temp_raw_mae_c": 1.51,
-        "temp_corrected_mae_c": 1.12,
-        "temp_raw_rmse_c": 1.85,
-        "temp_corrected_rmse_c": 1.35,
-        "temp_mae_improvement_pct": 26.3,
+        "samples": 146,
+        "temp_raw_mae_c": 1.53,
+        "temp_corrected_mae_c": 1.13,
+        "temp_raw_rmse_c": 1.87,
+        "temp_corrected_rmse_c": 1.36,
+        "temp_mae_improvement_pct": 26.4,
         "hum_raw_mae_pct": 6.8,
         "hum_corrected_mae_pct": 5.3
       }
