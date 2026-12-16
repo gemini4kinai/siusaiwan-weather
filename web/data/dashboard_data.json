@@ -1,32 +1,32 @@
 {
-  "generated_at": "2026-12-17T05:14:41+08:00",
+  "generated_at": "2026-12-17T05:56:42+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 13272,
+    "observations_1min_count": 13314,
     "paired_hours_count": 222
   },
   "current": {
-    "observed_at": "2026-12-17T05:12:00+08:00",
-    "temp_out": 18.8,
-    "heat_index": 19.5,
-    "wind_chill": 18.8,
+    "observed_at": "2026-12-17T05:54:00+08:00",
+    "temp_out": 19.1,
+    "heat_index": 19.9,
+    "wind_chill": 19.1,
     "humidity_out": 90,
-    "dew_point": 17.1,
+    "dew_point": 17.4,
     "dew_point_spread": 1.7,
     "moisture_label": "偏潮濕",
-    "barometer_raw": 1019.4,
-    "barometer_msl": 1018.3,
-    "barometer_delta_3h": -0.4,
-    "wind_dir": "N",
-    "wind_dir_zh": "北風",
-    "wind_dir_deg": 0.0,
-    "wind_speed": 3.2,
-    "wind_gust": 4.8,
-    "wind_speed_10m": 4.8,
+    "barometer_raw": 1019.7,
+    "barometer_msl": 1018.6,
+    "barometer_delta_3h": -0.1,
+    "wind_dir": "E",
+    "wind_dir_zh": "東風",
+    "wind_dir_deg": 90.0,
+    "wind_speed": 6.4,
+    "wind_gust": 12.9,
+    "wind_speed_10m": 8.0,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
@@ -41,14 +41,14 @@
   },
   "nowcast": {
     "zambretti": {
-      "z_score": 4,
-      "pressure_msl_calibrated": 1018.3,
-      "summary": "大致天晴，稍後或有微變",
+      "z_score": 5,
+      "pressure_msl_calibrated": 1018.6,
+      "summary": "大致天晴，或有零星驟雨",
       "trend": {
         "code": "steady",
         "label": "平穩",
         "arrow": "→",
-        "delta_3h": -0.4
+        "delta_3h": -0.1
       }
     },
     "solar_drop": {
@@ -77,31 +77,31 @@
         "place": "筲箕灣",
         "temp": 18.0,
         "recorded_at": "2026-12-17T05:00:00+08:00",
-        "siusaiwan_diff": 0.8
+        "siusaiwan_diff": 1.1
       },
       {
         "place": "將軍澳",
         "temp": 18.0,
         "recorded_at": "2026-12-17T05:00:00+08:00",
-        "siusaiwan_diff": 0.8
+        "siusaiwan_diff": 1.1
       },
       {
         "place": "香港天文台",
         "temp": 19.0,
         "recorded_at": "2026-12-17T05:00:00+08:00",
-        "siusaiwan_diff": -0.2
+        "siusaiwan_diff": 0.1
       },
       {
         "place": "跑馬地",
         "temp": 19.0,
         "recorded_at": "2026-12-17T05:00:00+08:00",
-        "siusaiwan_diff": -0.2
+        "siusaiwan_diff": 0.1
       },
       {
         "place": "赤柱",
         "temp": 19.0,
         "recorded_at": "2026-12-17T05:00:00+08:00",
-        "siusaiwan_diff": -0.2
+        "siusaiwan_diff": 0.1
       }
     ],
     "eastern_district_rain_1h_mm": 0.0,
@@ -115,7 +115,7 @@
     "warnings": [],
     "warnsum": {},
     "local_forecast": {
-      "update_time": "2026-12-17T04:45:00+08:00",
+      "update_time": "2026-12-17T05:45:00+08:00",
       "period": "本港地區今日天氣預測",
       "general_situation": "東北季候風正影響廣東沿岸。同時，一道廣闊雲帶覆蓋廣東。",
       "desc": "大致多雲，有一兩陣雨。日間最高氣溫約21度。吹和緩至清勁東北風，離岸及高地間中吹強風。",
@@ -489,12 +489,12 @@
     {
       "time": "2026-12-17T05:00:00+08:00",
       "hour_label": "12/17 05:00",
-      "actual_temp": 18.8,
+      "actual_temp": 18.93,
       "model_temp": 14.6,
-      "actual_hum": 89.8,
-      "actual_barometer": 1019.39,
+      "actual_hum": 90.0,
+      "actual_barometer": 1019.47,
       "actual_rain": 0.0,
-      "actual_wind_speed": 4.92,
+      "actual_wind_speed": 5.89,
       "actual_solar_rad": 0.0
     }
   ],
@@ -504,8 +504,8 @@
       "hour_label": "12/17 06:00",
       "lead_hours": 1,
       "model_temp": 14.6,
-      "corrected_temp": 18.3,
-      "temp_adjustment": 3.7,
+      "corrected_temp": 18.5,
+      "temp_adjustment": 3.9,
       "model_hum": 82.0,
       "corrected_hum": 89,
       "precip_prob": 0.0,
@@ -523,8 +523,8 @@
       "hour_label": "12/17 07:00",
       "lead_hours": 2,
       "model_temp": 14.6,
-      "corrected_temp": 17.8,
-      "temp_adjustment": 3.2,
+      "corrected_temp": 17.9,
+      "temp_adjustment": 3.3,
       "model_hum": 83.0,
       "corrected_hum": 89,
       "precip_prob": 2.0,
@@ -542,8 +542,8 @@
       "hour_label": "12/17 08:00",
       "lead_hours": 3,
       "model_temp": 15.6,
-      "corrected_temp": 18.1,
-      "temp_adjustment": 2.5,
+      "corrected_temp": 18.2,
+      "temp_adjustment": 2.6,
       "model_hum": 79.0,
       "corrected_hum": 84,
       "precip_prob": 4.0,
@@ -561,8 +561,8 @@
       "hour_label": "12/17 09:00",
       "lead_hours": 4,
       "model_temp": 17.4,
-      "corrected_temp": 19.2,
-      "temp_adjustment": 1.8,
+      "corrected_temp": 19.3,
+      "temp_adjustment": 1.9,
       "model_hum": 74.0,
       "corrected_hum": 79,
       "precip_prob": 6.0,
@@ -580,8 +580,8 @@
       "hour_label": "12/17 10:00",
       "lead_hours": 5,
       "model_temp": 19.1,
-      "corrected_temp": 20.3,
-      "temp_adjustment": 1.2,
+      "corrected_temp": 20.4,
+      "temp_adjustment": 1.3,
       "model_hum": 71.0,
       "corrected_hum": 77,
       "precip_prob": 9.0,
@@ -599,8 +599,8 @@
       "hour_label": "12/17 11:00",
       "lead_hours": 6,
       "model_temp": 20.5,
-      "corrected_temp": 21.2,
-      "temp_adjustment": 0.7,
+      "corrected_temp": 21.3,
+      "temp_adjustment": 0.8,
       "model_hum": 70.0,
       "corrected_hum": 78,
       "precip_prob": 10.0,
@@ -637,8 +637,8 @@
       "hour_label": "12/17 13:00",
       "lead_hours": 8,
       "model_temp": 21.1,
-      "corrected_temp": 20.9,
-      "temp_adjustment": -0.2,
+      "corrected_temp": 21.0,
+      "temp_adjustment": -0.1,
       "model_hum": 72.0,
       "corrected_hum": 83,
       "precip_prob": 8.0,
@@ -1417,7 +1417,7 @@
     "global_temp_bias_c": 1.0,
     "global_hum_bias_pct": 5.4,
     "global_pressure_bias_hpa": 1.13,
-    "current_temp_residual_c": 2.21,
+    "current_temp_residual_c": 2.5,
     "hourly_curve": [
       {
         "hour": 0,
@@ -1452,7 +1452,7 @@
       {
         "hour": 5,
         "label": "05:00",
-        "temp_bias_c": 1.99,
+        "temp_bias_c": 2.0,
         "hum_bias_pct": 3.8
       },
       {
@@ -1574,7 +1574,7 @@
       {
         "lead_hours": 1,
         "samples": 173,
-        "temp_raw_mae_c": 1.64,
+        "temp_raw_mae_c": 1.65,
         "temp_corrected_mae_c": 0.58,
         "temp_raw_rmse_c": 2.0,
         "temp_corrected_rmse_c": 0.73,
@@ -1586,9 +1586,9 @@
         "lead_hours": 3,
         "samples": 171,
         "temp_raw_mae_c": 1.65,
-        "temp_corrected_mae_c": 0.98,
+        "temp_corrected_mae_c": 0.99,
         "temp_raw_rmse_c": 2.01,
-        "temp_corrected_rmse_c": 1.21,
+        "temp_corrected_rmse_c": 1.22,
         "temp_mae_improvement_pct": 40.2,
         "hum_raw_mae_pct": 7.5,
         "hum_corrected_mae_pct": 4.6
@@ -1597,7 +1597,7 @@
         "lead_hours": 6,
         "samples": 168,
         "temp_raw_mae_c": 1.64,
-        "temp_corrected_mae_c": 1.16,
+        "temp_corrected_mae_c": 1.17,
         "temp_raw_rmse_c": 2.01,
         "temp_corrected_rmse_c": 1.42,
         "temp_mae_improvement_pct": 29.1,
@@ -1610,7 +1610,7 @@
         "temp_raw_mae_c": 1.6,
         "temp_corrected_mae_c": 1.17,
         "temp_raw_rmse_c": 1.97,
-        "temp_corrected_rmse_c": 1.41,
+        "temp_corrected_rmse_c": 1.42,
         "temp_mae_improvement_pct": 26.8,
         "hum_raw_mae_pct": 7.2,
         "hum_corrected_mae_pct": 5.7
