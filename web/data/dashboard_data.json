@@ -1,32 +1,32 @@
 {
-  "generated_at": "2026-12-17T06:27:46+08:00",
+  "generated_at": "2026-12-17T06:59:29+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 13345,
+    "observations_1min_count": 13377,
     "paired_hours_count": 223
   },
   "current": {
-    "observed_at": "2026-12-17T06:25:00+08:00",
+    "observed_at": "2026-12-17T06:57:00+08:00",
     "temp_out": 19.2,
-    "heat_index": 20.0,
+    "heat_index": 19.9,
     "wind_chill": 19.2,
     "humidity_out": 89,
-    "dew_point": 17.4,
-    "dew_point_spread": 1.8,
+    "dew_point": 17.3,
+    "dew_point_spread": 1.9,
     "moisture_label": "偏潮濕",
-    "barometer_raw": 1020.2,
-    "barometer_msl": 1019.1,
-    "barometer_delta_3h": 0.7,
-    "wind_dir": "E",
-    "wind_dir_zh": "東風",
-    "wind_dir_deg": 90.0,
-    "wind_speed": 8.0,
-    "wind_gust": 16.1,
-    "wind_speed_10m": 6.4,
+    "barometer_raw": 1020.5,
+    "barometer_msl": 1019.4,
+    "barometer_delta_3h": 1.0,
+    "wind_dir": "ESE",
+    "wind_dir_zh": "東偏東南風",
+    "wind_dir_deg": 112.5,
+    "wind_speed": 6.4,
+    "wind_gust": 12.9,
+    "wind_speed_10m": 4.8,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
@@ -42,13 +42,13 @@
   "nowcast": {
     "zambretti": {
       "z_score": 6,
-      "pressure_msl_calibrated": 1019.1,
+      "pressure_msl_calibrated": 1019.4,
       "summary": "大致良好，稍後轉陰",
       "trend": {
         "code": "rising",
         "label": "緩慢上升",
         "arrow": "↗",
-        "delta_3h": 0.7
+        "delta_3h": 1.0
       }
     },
     "solar_drop": {
@@ -115,7 +115,7 @@
     "warnings": [],
     "warnsum": {},
     "local_forecast": {
-      "update_time": "2026-12-17T06:00:00+08:00",
+      "update_time": "2026-12-17T06:45:00+08:00",
       "period": "本港地區今日天氣預測",
       "general_situation": "東北季候風正影響廣東沿岸。本港方面，今早新界普遍清涼，氣溫降至17度以下。同時，一道廣闊雲帶覆蓋廣東。",
       "desc": "大致多雲，有一兩陣雨。日間最高氣溫約21度。吹和緩至清勁東北風，離岸及高地間中吹強風。",
@@ -489,12 +489,12 @@
     {
       "time": "2026-12-17T06:00:00+08:00",
       "hour_label": "12/17 06:00",
-      "actual_temp": 19.18,
+      "actual_temp": 19.21,
       "model_temp": 14.6,
-      "actual_hum": 90.0,
-      "actual_barometer": 1019.93,
+      "actual_hum": 89.4,
+      "actual_barometer": 1020.14,
       "actual_rain": 0.0,
-      "actual_wind_speed": 6.53,
+      "actual_wind_speed": 5.74,
       "actual_solar_rad": 0.0
     }
   ],
@@ -1459,7 +1459,7 @@
         "hour": 6,
         "label": "06:00",
         "temp_bias_c": 2.18,
-        "hum_bias_pct": 4.1
+        "hum_bias_pct": 4.0
       },
       {
         "hour": 7,
@@ -1578,16 +1578,16 @@
         "temp_corrected_mae_c": 0.58,
         "temp_raw_rmse_c": 2.03,
         "temp_corrected_rmse_c": 0.73,
-        "temp_mae_improvement_pct": 65.3,
+        "temp_mae_improvement_pct": 65.2,
         "hum_raw_mae_pct": 7.6,
         "hum_corrected_mae_pct": 2.7
       },
       {
         "lead_hours": 3,
         "samples": 172,
-        "temp_raw_mae_c": 1.66,
+        "temp_raw_mae_c": 1.67,
         "temp_corrected_mae_c": 0.99,
-        "temp_raw_rmse_c": 2.03,
+        "temp_raw_rmse_c": 2.04,
         "temp_corrected_rmse_c": 1.22,
         "temp_mae_improvement_pct": 40.7,
         "hum_raw_mae_pct": 7.5,
