@@ -1,0 +1,16 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# SQLite transient WAL/SHM journal files (always checkpoint before commit)
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Local logs & OS files
+data/cron.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+observed_at,temp_out,humidity_out,barometer,heat_index,wind_chill,wind_dir,wind_dir_deg,wind_speed_10m,rain_rate,rain_daily,temp_daily_hi,temp_daily_hi_time,temp_daily_low,temp_daily_low_time,hum_daily_hi,hum_daily_hi_time,hum_daily_low,hum_daily_low_time,uv_index,uv_daily_hi,uv_daily_hi_time,solar_rad,solar_rad_daily_hi,solar_rad_daily_time,fetched_at
+2026-12-15T22:49:00+08:00,20.8,85,1022.7,21.8,20.8,ENE,67.5,8.0,0.0,0.0,21.2,20:10,17.8,08:00,89,07:24,81,12:38,0.0,4.9,12:05,0,656,10:15,2026-12-15T22:50:20+08:00
+2026-12-15T22:50:00+08:00,20.8,85,1022.7,21.8,20.8,ENE,67.5,9.7,0.0,0.0,21.2,20:10,17.8,08:00,89,07:24,81,12:38,0.0,4.9,12:05,0,656,10:15,2026-12-15T22:51:04+08:00
+2026-12-15T23:01:00+08:00,20.7,85,1022.7,21.7,20.7,NNW,337.5,9.7,0.0,0.0,21.2,20:10,17.8,08:00,89,07:24,81,12:38,0.0,4.9,12:05,0,656,10:15,2026-12-15T23:02:55+08:00

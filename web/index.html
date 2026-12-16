@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小西灣天氣預報站 — 實時微氣候觀測與短臨預報</title>
+  <meta name="description" content="整合嶺南衡怡紀念中學小西灣自動氣象站 1 分鐘實測、香港天文台開放數據及微氣候偏差修正的小西灣專屬天氣預報網站。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 頂部導覽與測站資訊列 -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="14" r="6.5" fill="#FBBF24" />
+            <path d="M9.5 23.5H23a4 4 0 0 0 .6-7.95 5.5 5.5 0 0 0-10.65-1.25A4.2 4.2 0 0 0 9.5 23.5Z" fill="#FFFFFF" stroke="#0268B3" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">小西灣天氣預報站</h1>
+          <p class="brand-sub" id="station-subtitle">香港東區・嶺南衡怡紀念中學自動氣象站（海拔 32m）</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <div class="meta-chip" id="obs-updated-chip">載入最新實測中…</div>
+        <button class="auto-chip tabular" id="auto-refresh-chip" type="button" title="點擊暫停或恢復每 5 分鐘自動更新">
+          每 5 分鐘自動更新 · 05:00
+        </button>
+        <button class="refresh-btn" id="btn-reload" type="button" title="立即重新載入最新預報 JSON">
+          <span aria-hidden="true">↻</span> 立即更新
+        </button>
+      </div>
+    </header>
+
+    <!-- 天文台警告提示列 -->
+    <section class="warning-strip" id="warning-strip" aria-live="polite"></section>
+
+    <!-- 錯誤狀態容器 -->
+    <section class="error-banner hidden" id="error-banner"></section>
+
+    <main id="dashboard-root" class="main-grid">
+      <!-- 第一列：左側即時實況主卡 + 右側短臨預報與出行建議 -->
+      <section class="hero-row">
+        <article class="hero-card" aria-label="小西灣即時實況">
+          <div class="hero-top">
+            <div>
+              <p class="hero-kicker">即時實況 · 小西灣</p>
+              <div class="hero-temp-wrap">
+                <span class="hero-temp tabular" id="cur-temp">--</span>
+                <span class="hero-unit">°C</span>
+              </div>
+              <p class="hero-summary" id="cur-zambretti">載入中…</p>
+            </div>
+            <div class="hero-hi-lo">
+              <div class="hi-lo-row">
+                <span>今日最高</span>
+                <strong class="tabular" id="cur-hi">--°C</strong>
+              </div>
+              <div class="hi-lo-row">
+                <span>今日最低</span>
+                <strong class="tabular" id="cur-lo">--°C</strong>
+              </div>
+              <div class="hi-lo-row">
+                <span>體感 / 酷熱</span>
+                <strong class="tabular" id="cur-feels">--°C</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="hero-metric">
+              <span class="metric-label">相對濕度</span>
+              <strong class="metric-val tabular" id="cur-hum">--%</strong>
+              <span class="metric-sub" id="cur-moisture">--</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">露點溫度</span>
+              <strong class="metric-val tabular" id="cur-dew">--°C</strong>
+              <span class="metric-sub" id="cur-dew-spread">露點差 --°C</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">海平面氣壓</span>
+              <strong class="metric-val tabular" id="cur-bar">-- hPa</strong>
+              <span class="metric-sub" id="cur-bar-trend">3小時 --</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">今日雨量</span>
+              <strong class="metric-val tabular" id="cur-rain">-- mm</strong>
+              <span class="metric-sub" id="cur-rain-rate">雨率 -- mm/hr</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card nowcast-card" aria-label="短臨預報與出行建議">
+          <div class="card-head">
+            <div>
+              <h2>短臨預報與出行建議</h2>
+              <p class="card-sub">未來 1–6 小時・綜合氣壓趨勢、輻射與數值預報</p>
+            </div>
+            <span class="risk-badge" id="rain-risk-badge">--</span>
+          </div>
+
+          <div class="risk-meter-block">
+            <div class="risk-meter-head">
+              <span>綜合降雨風險指數</span>
+              <strong class="tabular" id="rain-risk-score">-- / 100</strong>
+            </div>
+            <div class="risk-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="rain-risk-bar-wrap">
+              <div class="risk-fill" id="rain-risk-fill"></div>
+            </div>
+            <p class="risk-reasons" id="rain-risk-reasons">--</p>
+          </div>
+
+          <ul class="tips-list" id="tips-list"></ul>
+
+          <div class="mini-instruments">
+            <div class="instrument-box">
+              <div class="compass-wrap" id="wind-compass" aria-label="風向羅盤"></div>
+              <div class="instrument-info">
+                <span class="inst-label">即時風場</span>
+                <strong class="tabular" id="cur-wind">--</strong>
+                <span class="inst-sub tabular" id="cur-gust">陣風 --</span>
+              </div>
+            </div>
+            <div class="instrument-box">
+              <div class="solar-badge" aria-hidden="true">☀</div>
+              <div class="instrument-info">
+                <span class="inst-label">日照與紫外線</span>
+                <strong class="tabular" id="cur-uv-solar">--</strong>
+                <span class="inst-sub tabular" id="cur-uv-max">今日最高 --</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 第二列：互動式逐小時預報與歷史走勢圖 -->
+      <section class="card chart-section" aria-label="逐小時預報與實測走勢">
+        <div class="card-head chart-head">
+          <div>
+            <h2 id="main-chart-title">未來 48 小時・小西灣微氣候修正預報</h2>
+            <p class="card-sub" id="main-chart-sub">藍色實線為小西灣微氣候修正氣溫，灰色虛線為 Open-Meteo 原始網格模型</p>
+          </div>
+          <div class="tab-group" role="tablist" aria-label="圖表切換">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-chart-mode="forecast48" id="tab-forecast48">未來 48 小時</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-chart-mode="history24" id="tab-history24">過去 24 小時</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-chart-mode="humbar24" id="tab-humbar24">濕度與氣壓</button>
+          </div>
+        </div>
+
+        <div class="chart-legend" id="main-chart-legend"></div>
+
+        <div class="chart-canvas-wrap">
+          <div id="main-chart-svg" class="svg-host"></div>
+          <div id="main-chart-tooltip" class="chart-tooltip hidden"></div>
+        </div>
+
+        <div class="hourly-strip-wrap">
+          <h3 class="strip-title">未來 24 小時逐小時預覽</h3>
+          <div class="hourly-strip" id="hourly-strip"></div>
+        </div>
+      </section>
+
+      <!-- 第三列：小西灣微氣候特徵 + 嚴格因果回測驗證 -->
+      <section class="two-col-row">
+        <article class="card" aria-label="小西灣 24 小時微氣候偏差">
+          <div class="card-head">
+            <div>
+              <h2>小西灣 24 小時微氣候偏差</h2>
+              <p class="card-sub">實測氣溫減去全球模型（正值代表小西灣較暖、負值較涼）</p>
+            </div>
+            <span class="subtle-tag tabular" id="bias-sample-tag">-- 小時樣本</span>
+          </div>
+          <div class="chart-canvas-wrap compact-chart">
+            <div id="diurnal-chart-svg" class="svg-host"></div>
+            <div id="diurnal-chart-tooltip" class="chart-tooltip hidden"></div>
+          </div>
+          <p class="insight-note" id="microclimate-insight"></p>
+        </article>
+
+        <article class="card" aria-label="預報準確度嚴格回測">
+          <div class="card-head">
+            <div>
+              <h2>預報準確度驗證（嚴格因果回測）</h2>
+              <p class="card-sub">僅以歷史過去數據預測未來，對比修正前後平均絕對誤差（MAE）</p>
+            </div>
+            <span class="improve-pill tabular" id="best-improve-pill">--</span>
+          </div>
+          <div id="backtest-bars" class="backtest-list"></div>
+          <div class="backtest-footnote" id="backtest-footnote"></div>
+        </article>
+      </section>
+
+      <!-- 第四列：鄰近分區對比 + 香港天文台本港預報與九天展望 -->
+      <section class="two-col-row regional-row">
+        <article class="card" aria-label="鄰近地區即時氣溫對比與本港預報">
+          <div class="card-head">
+            <div>
+              <h2>港島東與鄰近分區對比</h2>
+              <p class="card-sub">小西灣實測 vs. 香港天文台鄰近測站</p>
+            </div>
+            <span class="subtle-tag tabular" id="sea-temp-tag">北角海水 --°C</span>
+          </div>
+          <div id="regional-bars" class="regional-list"></div>
+
+          <div class="hko-flw-box" id="hko-flw-box">
+            <div class="flw-head">
+              <h3>香港天文台・本港地區天氣預報</h3>
+              <span class="flw-time tabular" id="hko-flw-time">--</span>
+            </div>
+            <p class="flw-desc" id="hko-flw-desc">--</p>
+            <p class="flw-outlook" id="hko-flw-outlook">--</p>
+          </div>
+        </article>
+
+        <article class="card" aria-label="香港天文台九天天氣預報">
+          <div class="card-head">
+            <div>
+              <h2>香港天文台・九天天氣展望</h2>
+              <p class="card-sub">溫度區間、相對濕度與顯著降雨概率（PSR）</p>
+            </div>
+          </div>
+          <div id="nine-day-list" class="nine-day-list"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        資料來源：<a href="http://weather.lhymss.edu.hk/weather/Weather_Summary_LHYMSS.htm" target="_blank" rel="noopener">嶺南衡怡紀念中學自動氣象站</a>、
+        <a href="https://data.weather.gov.hk/" target="_blank" rel="noopener">香港天文台開放數據</a>、
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（座標 22.2644°N, 114.2498°E）。
+      </p>
+      <p class="footer-note" id="footer-meta">以上微氣候預估僅供學習、研究與生活參考；惡劣天氣請以香港天文台最新公佈為準。</p>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+name: Collect Siu Sai Wan Weather & Deploy Pages
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    # 每 15 分鐘自動執行（downld02.txt 保留 48 小時每分鐘記錄，確保零漏點）
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# 避免同時重疊寫入 SQLite 或重疊部署 Pages
+concurrency:
+  group: "siusaiwan-weather-pipeline"
+  cancel-in-progress: false
+
+jobs:
+  collect-and-forecast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Poll LHYMSS, HKO & Open-Meteo and compute forecast
+        run: |
+          python3 -m collector.main --mode poll --export-csv --stats
+          python3 -m engine.forecast --print-summary
+          python3 -c 'import sqlite3; c=sqlite3.connect("data/weather.db"); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()'
+
+      - name: Commit updated database, exports, and dashboard JSON
+        run: |
+          git config user.name "weather-collector-bot"
+          git config user.email "weather-collector-bot@users.noreply.github.com"
+          git add data/weather.db data/dashboard_data.json web/data/dashboard_data.json data/exports/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): update Siu Sai Wan weather & forecast ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          else
+            echo "No new changes to commit."
+          fi
+
+      - name: Upload web/ directory as GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy-pages:
+    needs: collect-and-forecast
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
