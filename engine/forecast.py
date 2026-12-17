@@ -256,64 +256,153 @@ def compute_rain_risk_and_advice(
     eastern_hko_rain_1h: float | None,
     rain_past_1h: float,
 ) -> dict[str, Any]:
-    """整合小西灣實測 + 氣壓趨勢 + 輻射 + Open-Meteo + 東區雨量，輸出 0–100 降雨風險與建議。"""
+    """整合小西灣實測 + 東區鄰近雨量 + 氣壓 + 輻射 + Open-Meteo，輸出適合小西灣居民的降雨風險、預計雨勢級別與生活建議。
+
+    特別校準：
+    - Davis 雨量計翻斗最小刻度為 0.2 mm（幾滴毛毛雨或高濕露水即可觸發），不再視為大雨過度加分。
+    - 明確區分「小西灣本站實測」與「東區鄰近雨帶」，並輸出 5 級一秒就懂的預計雨勢。
+    """
     score = 0
     reasons: list[str] = []
 
-    rain_rate = current.get("rain_rate") or 0.0
-    if rain_rate > 0:
-        score += 55
-        reasons.append(f"小西灣正錄得降雨（{rain_rate:.1f} mm/hr）")
+    rain_rate = float(current.get("rain_rate") or 0.0)
+    if rain_rate >= 15.0:
+        score += 65
+        reasons.append(f"小西灣正下大雨（{rain_rate:.1f} mm/hr）")
+    elif rain_rate >= 5.0:
+        score += 50
+        reasons.append(f"小西灣正下中雨（{rain_rate:.1f} mm/hr）")
+    elif rain_rate >= 1.0:
+        score += 35
+        reasons.append(f"小西灣正下小雨（{rain_rate:.1f} mm/hr）")
+    elif rain_rate > 0:
+        score += 15
+        reasons.append(f"小西灣正飄微雨（{rain_rate:.1f} mm/hr）")
+    elif rain_past_1h >= 5.0:
+        score += 35
+        reasons.append(f"過去 1 小時小西灣錄得 {rain_past_1h:.1f} mm 中雨")
+    elif rain_past_1h >= 1.0:
+        score += 22
+        reasons.append(f"過去 1 小時小西灣錄得 {rain_past_1h:.1f} mm 小雨")
     elif rain_past_1h >= 0.2:
-        score += 30
-        reasons.append(f"過去 1 小時小西灣曾錄得 {rain_past_1h:.1f} mm 雨量")
+        # 0.2 mm 為雨量計單格最小刻度，常見於微雨或高濕露水，只輕微加分並明確註明
+        score += 8
+        reasons.append(f"過去 1 小時小西灣僅錄得 {rain_past_1h:.1f} mm 微量雨滴（或高濕露水）")
 
-    if eastern_hko_rain_1h is not None and eastern_hko_rain_1h > 0:
+    eastern_rain = float(eastern_hko_rain_1h) if eastern_hko_rain_1h is not None else 0.0
+    if eastern_rain >= 15.0:
+        score += 35
+        reasons.append(f"鄰近東區過去 1 小時錄得 {eastern_rain:.1f} mm 大雨，留意強雨帶迫近")
+    elif eastern_rain >= 5.0:
         score += 25
-        reasons.append(f"天文台東區過去 1 小時錄得 {eastern_hko_rain_1h:.1f} mm 雨量")
+        reasons.append(f"鄰近東區過去 1 小時錄得 {eastern_rain:.1f} mm 中雨，留意雨帶掃過")
+    elif eastern_rain >= 1.0:
+        score += 15
+        reasons.append(f"鄰近東區過去 1 小時錄得 {eastern_rain:.1f} mm 小雨")
+    elif eastern_rain > 0:
+        score += 6
+        reasons.append(f"鄰近東區過去 1 小時有微量雨（{eastern_rain:.1f} mm）")
 
     delta_p = zambretti["trend"].get("delta_3h")
-    if delta_p is not None and delta_p <= -1.6:
-        score += 25
+    if delta_p is not None and delta_p <= -1.8:
+        score += 18
         reasons.append(f"過去 3 小時氣壓急跌 {abs(delta_p):.1f} hPa")
-    elif delta_p is not None and delta_p <= -0.8:
-        score += 12
+    elif delta_p is not None and delta_p <= -1.0:
+        score += 10
         reasons.append(f"氣壓正在下降（{delta_p:+.1f} hPa/3h）")
 
     if solar_drop.get("active"):
-        score += 18
+        score += 12
         reasons.append("日間太陽輻射急降，厚雲移近")
 
-    max_om_prob = max((f.get("precip_prob") or 0 for f in next_3h_forecasts), default=0)
-    max_om_rain = max((f.get("rain") or 0.0 for f in next_3h_forecasts), default=0.0)
-    if max_om_prob >= 60 or max_om_rain >= 1.0:
-        score += 35
-        reasons.append(f"數值預報未來 3 小時降雨機率達 {int(max_om_prob)}%")
-    elif max_om_prob >= 30 or max_om_rain >= 0.2:
-        score += 18
+    imm_3h = next_3h_forecasts[:3]
+    max_om_prob = max((f.get("precip_prob") or 0 for f in imm_3h), default=0)
+    max_om_rain = max((f.get("rain") or 0.0 for f in imm_3h), default=0.0)
+    if max_om_rain >= 5.0:
+        score += 32
+        reasons.append(f"數值預報未來 3 小時料有中雨（最高 {max_om_rain:.1f} mm/hr，機率 {int(max_om_prob)}%）")
+    elif max_om_rain >= 1.0 or max_om_prob >= 65:
+        score += 24
+        reasons.append(f"數值預報未來 3 小時有陣雨機會（機率約 {int(max_om_prob)}%）")
+    elif max_om_rain >= 0.3 or max_om_prob >= 35:
+        score += 14
         reasons.append(f"未來 3 小時有零星陣雨機會（約 {int(max_om_prob)}%）")
+    elif max_om_prob >= 15:
+        score += 6
+        reasons.append(f"未來 3 小時降雨機率偏低（約 {int(max_om_prob)}%）")
 
     hum = current.get("humidity_out") or 0
     if hum >= 92:
-        score += 10
+        score += 5
         reasons.append(f"相對濕度偏高（{hum}%）")
 
     score = int(_clamp(score, 0, 100))
-    if score >= 60:
-        level, level_label = "high", "高（建議帶傘）"
-    elif score >= 30:
-        level, level_label = "medium", "中（備摺傘較穩陣）"
-    else:
-        level, level_label = "low", "低（暫無需帶傘）"
 
-    # 整理生活出行建議
-    tips: list[str] = []
-    if level == "high":
-        tips.append("☔ 未來 1–3 小時降雨機會較高，外出請帶備雨具。")
-    elif level == "medium":
-        tips.append("🌂 雲量較多或有局部驟雨風險，出門建議帶摺傘。")
+    # 計算「預計雨勢級別」（以本地實測、預報雨量與東區 0.7 倍權重取最強合理訊號）
+    effective_rain_mm = max(rain_rate, rain_past_1h, max_om_rain, eastern_rain * 0.7)
+    if effective_rain_mm >= 15.0:
+        intensity_level = "heavy"
+        intensity_label = "大雨／暴雨風險"
+        intensity_range = "≥ 15 mm/hr"
+        intensity_desc = "雨勢頗大、地面易積水濕鞋，請留意天文台暴雨警告及交通情況"
+    elif effective_rain_mm >= 5.0:
+        intensity_level = "moderate"
+        intensity_label = "中雨／明顯陣雨"
+        intensity_range = "5–15 mm/hr"
+        intensity_desc = "在街上行走很快會淋濕，出門請帶穩陣雨傘"
+    elif effective_rain_mm >= 1.0 or score >= 50:
+        intensity_level = "light"
+        intensity_label = "小雨／一兩陣雨"
+        intensity_range = "1–5 mm/hr"
+        intensity_desc = "走路會淋濕頭肩，建議帶備摺傘"
+    elif effective_rain_mm >= 0.2 or score >= 25:
+        intensity_level = "drizzle"
+        intensity_label = "微雨／毛毛雨"
+        intensity_range = "< 1 mm/hr"
+        intensity_desc = "僅有微濕感或零星雨滴，短途未必需要撐傘，但戶外晾衫宜收回"
     else:
-        tips.append("🌤️ 未來數小時降雨風險偏低，適合戶外活動。")
+        intensity_level = "none"
+        intensity_label = "大致無雨"
+        intensity_range = "0 mm/hr"
+        intensity_desc = "暫無明顯降雨訊號，適合戶外活動"
+
+    if score >= 60:
+        level = "high"
+        level_label = f"高 · {intensity_label}"
+    elif score >= 30:
+        level = "medium"
+        level_label = f"中 · {intensity_label}"
+    else:
+        level = "low"
+        level_label = f"低 · {intensity_label}" if intensity_level != "none" else "低（暫無需帶傘）"
+
+    # 整理貼近小西灣街坊日常的出行與生活建議
+    tips: list[str] = []
+    if intensity_level == "heavy":
+        tips.append("⛈️ 預計有大雨或暴雨級陣雨，外出請用穩陣長傘、防滑鞋，並留意返工放學交通及積水。")
+    elif intensity_level == "moderate":
+        tips.append("☔ 附近已有中雨或明顯陣雨，外出會淋濕身，請務必帶備穩陣雨傘。")
+    elif intensity_level == "light":
+        tips.append("🌂 未來 1–3 小時料有一兩陣小雨，出門建議帶摺傘。")
+    elif intensity_level == "drizzle":
+        tips.append("🌦️ 僅有微雨或毛毛雨機會（< 1 mm/hr），短途出門未必需要撐傘，但路面微濕。")
+    else:
+        tips.append("🌤️ 未來數小時降雨風險偏低，適合散步或戶外活動。")
+
+    # 小西灣海旁風大斜雨提醒
+    wind_spd = float(current.get("wind_speed") or 0.0)
+    wind_gust = float(current.get("wind_gust") or 0.0)
+    if intensity_level in ("light", "moderate", "heavy") and (wind_spd >= 15.0 or wind_gust >= 22.0):
+        tips.append(f"💨 小西灣海旁現時風勢較大（陣風 {wind_gust:.0f} km/hr），落雨易有斜雨打濕褲腳，建議用穩陣雨傘。")
+    elif wind_spd >= 22.0:
+        tips.append(f"💨 小西灣現時風勢清勁（{wind_spd:.1f} km/hr），海濱一帶留意強陣風。")
+
+    # 晾衫／抽濕生活提示
+    dew_spread = current.get("dew_point_spread")
+    if intensity_level != "none":
+        tips.append("👕 隨時有微雨或陣雨且濕度偏高，戶外晾衫建議收回室內。")
+    elif hum >= 88 or (dew_spread is not None and dew_spread <= 1.5):
+        tips.append(f"👕 濕度偏高（{hum}%）且貼近露點，戶外晾衫難乾、屋內易有反潮感，建議開抽濕機。")
 
     temp = current.get("temp_out")
     if temp is not None:
@@ -324,21 +413,13 @@ def compute_rain_risk_and_advice(
         elif temp >= 31.0:
             tips.append("🥵 天氣酷熱，戶外活動請多補充水份並注意防暑。")
 
-    # 預告未來 12 小時明顯降溫
+    # 預告未來 6 小時明顯降溫
     if temp is not None and next_3h_forecasts:
         min_next = min((f["corrected_temp"] for f in next_3h_forecasts if f["corrected_temp"] is not None), default=temp)
         if temp - min_next >= 2.5:
             tips.append(f"📉 稍後氣溫將逐步回落至約 {min_next:.1f}°C，夜歸請備外套。")
 
-    dew_spread = current.get("dew_point_spread")
-    if dew_spread is not None and dew_spread <= 1.5:
-        tips.append("🌫️ 氣溫貼近露點，空氣潮濕易有薄霧或牆身反潮。")
-
-    wind_spd = current.get("wind_speed") or 0.0
-    if wind_spd >= 22.0:
-        tips.append(f"💨 小西灣現時風勢清勁（{wind_spd:.1f} km/hr），海濱一帶留意強陣風。")
-
-    uv = current.get("uv_index") or 0.0
+    uv = float(current.get("uv_index") or 0.0)
     if uv >= 6.0:
         tips.append(f"🕶️ 紫外線指數偏高（{uv:.1f}），外出請做好防曬。")
 
@@ -346,6 +427,10 @@ def compute_rain_risk_and_advice(
         "score": score,
         "level": level,
         "level_label": level_label,
+        "intensity_level": intensity_level,
+        "intensity_label": intensity_label,
+        "intensity_range": intensity_range,
+        "intensity_desc": intensity_desc,
         "reasons": reasons or ["氣壓平穩且暫無明顯降雨訊號"],
         "tips": tips,
     }

@@ -456,6 +456,55 @@ body {
   transition: width 0.5s ease;
 }
 
+.rain-intensity-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.81rem;
+}
+
+.intensity-tag {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue-primary);
+  white-space: nowrap;
+}
+
+.intensity-tag.drizzle {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.intensity-tag.light {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.intensity-tag.moderate {
+  background: var(--amber-soft);
+  color: #92400e;
+}
+
+.intensity-tag.heavy {
+  background: var(--coral-soft);
+  color: #991b1b;
+}
+
+.intensity-tag.none {
+  background: var(--emerald-soft);
+  color: #065f46;
+}
+
+.intensity-desc {
+  color: var(--text-secondary);
+}
+
 .risk-reasons {
   margin: 8px 0 0;
   font-size: 0.8rem;

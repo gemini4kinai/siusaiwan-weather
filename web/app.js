@@ -178,6 +178,17 @@
         ? "linear-gradient(90deg, #f59e0b, #d97706)"
         : "linear-gradient(90deg, #38bdf8, #059669)";
     $("rain-risk-bar-wrap").setAttribute("aria-valuenow", String(score));
+
+    const intTag = $("rain-intensity-tag");
+    const intDesc = $("rain-intensity-desc");
+    if (intTag && intDesc) {
+      const iLevel = risk.intensity_level || "none";
+      intTag.className = `intensity-tag ${iLevel}`;
+      const rangePart = risk.intensity_range ? ` (${risk.intensity_range})` : "";
+      intTag.textContent = `預計雨勢：${risk.intensity_label || "大致無雨"}${rangePart}`;
+      intDesc.textContent = risk.intensity_desc || "";
+    }
+
     $("rain-risk-reasons").textContent = `判讀依據：${(risk.reasons || []).join("；")}`;
 
     $("tips-list").innerHTML = (risk.tips || [])
