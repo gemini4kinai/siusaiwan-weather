@@ -1,39 +1,39 @@
 {
-  "generated_at": "2026-12-17T13:16:23+08:00",
+  "generated_at": "2026-12-17T13:58:18+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 13754,
+    "observations_1min_count": 13796,
     "paired_hours_count": 230
   },
   "current": {
-    "observed_at": "2026-12-17T13:14:00+08:00",
+    "observed_at": "2026-12-17T13:56:00+08:00",
     "temp_out": 20.5,
-    "heat_index": 21.6,
+    "heat_index": 21.7,
     "wind_chill": 20.5,
-    "humidity_out": 89,
-    "dew_point": 18.6,
-    "dew_point_spread": 1.9,
+    "humidity_out": 90,
+    "dew_point": 18.8,
+    "dew_point_spread": 1.7,
     "moisture_label": "偏潮濕",
-    "barometer_raw": 1019.2,
-    "barometer_msl": 1018.1,
-    "barometer_delta_3h": -2.5,
-    "wind_dir": "NNE",
-    "wind_dir_zh": "北偏東北風",
-    "wind_dir_deg": 22.5,
-    "wind_speed": 6.4,
-    "wind_gust": 9.7,
+    "barometer_raw": 1018.7,
+    "barometer_msl": 1017.6,
+    "barometer_delta_3h": -2.7,
+    "wind_dir": "NE",
+    "wind_dir_zh": "東北風",
+    "wind_dir_deg": 45.0,
+    "wind_speed": 8.0,
+    "wind_gust": 12.9,
     "wind_speed_10m": 4.8,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
-    "solar_rad": 109,
-    "uv_index": 1.0,
-    "today_high_temp": 20.5,
-    "today_high_temp_time": "13:02",
+    "solar_rad": 88,
+    "uv_index": 0.8,
+    "today_high_temp": 20.6,
+    "today_high_temp_time": "13:54",
     "today_low_temp": 18.7,
     "today_low_temp_time": "01:04",
     "today_high_uv": 1.9,
@@ -42,28 +42,28 @@
   "nowcast": {
     "zambretti": {
       "z_score": 15,
-      "pressure_msl_calibrated": 1018.1,
+      "pressure_msl_calibrated": 1017.6,
       "summary": "天氣反覆，或有陣雨",
       "trend": {
         "code": "falling_fast",
         "label": "快速下降",
         "arrow": "↓↓",
-        "delta_3h": -2.5
+        "delta_3h": -2.7
       }
     },
     "solar_drop": {
       "active": false,
       "is_daytime": true,
       "label": "日照變化正常",
-      "recent_15m_avg": 111.8,
-      "past_60m_peak": 134.0
+      "recent_15m_avg": 85.9,
+      "past_60m_peak": 125.0
     },
     "rain_risk": {
       "score": 25,
       "level": "low",
       "level_label": "低（暫無需帶傘）",
       "reasons": [
-        "過去 3 小時氣壓急跌 2.5 hPa"
+        "過去 3 小時氣壓急跌 2.7 hPa"
       ],
       "tips": [
         "🌤️ 未來數小時降雨風險偏低，適合戶外活動。"
@@ -114,7 +114,7 @@
     "warnings": [],
     "warnsum": {},
     "local_forecast": {
-      "update_time": "2026-12-17T12:45:00+08:00",
+      "update_time": "2026-12-17T13:45:00+08:00",
       "period": "本港地區下午及今晚天氣預測",
       "general_situation": "東北季候風正影響廣東沿岸。同時，覆蓋該區的雲帶稍為轉薄。",
       "desc": "大致多雲，下午短暫時間有陽光，今晚有一兩陣微雨。吹和緩至清勁東北風，離岸及高地間中吹強風。",
@@ -491,10 +491,10 @@
       "actual_temp": 20.43,
       "model_temp": 20.6,
       "actual_hum": 89.0,
-      "actual_barometer": 1019.39,
+      "actual_barometer": 1019.05,
       "actual_rain": 0.0,
-      "actual_wind_speed": 4.8,
-      "actual_solar_rad": 111.8
+      "actual_wind_speed": 5.93,
+      "actual_solar_rad": 99.3
     }
   ],
   "forecast_48h": [
@@ -506,7 +506,7 @@
       "corrected_temp": 20.3,
       "temp_adjustment": -0.4,
       "model_hum": 69.0,
-      "corrected_hum": 86,
+      "corrected_hum": 87,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 14.6,
@@ -525,7 +525,7 @@
       "corrected_temp": 20.2,
       "temp_adjustment": -0.3,
       "model_hum": 71.0,
-      "corrected_hum": 86,
+      "corrected_hum": 87,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 16.2,
@@ -544,7 +544,7 @@
       "corrected_temp": 20.2,
       "temp_adjustment": -0.1,
       "model_hum": 73.0,
-      "corrected_hum": 86,
+      "corrected_hum": 87,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 15.6,
