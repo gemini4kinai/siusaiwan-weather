@@ -352,48 +352,116 @@ def compute_rain_risk_and_advice(
 
 
 # =============================================================================
-# 模組 C：小西灣微氣候偏差學習（24 小時日變化 + 循環平滑）
+# 模組 C：小西灣自動換季微氣候學習（14 天指數時間衰減 ＋ 分風向貝葉斯收縮）
 # =============================================================================
+RECENCY_HALF_LIFE_DAYS = 14.0
+WIND_SHRINKAGE_PRIOR_N = 24.0
+
+WIND_SECTOR_LABELS: dict[str, str] = {
+    "east_coastal": "偏東／東南海洋海風",
+    "south_marine": "偏南／西南暖濕氣流",
+    "north_continental": "偏北／西北大陸季候風",
+    "unknown": "微風／不定風向",
+}
+
+
+def classify_wind_sector(deg: float | None) -> str:
+    """依小西灣面向東面海峽、北靠柏架山／維港的地形，將風向分為 3 大微氣候風區。"""
+    if deg is None:
+        return "unknown"
+    d = float(deg) % 360.0
+    if 45.0 <= d < 157.5:
+        return "east_coastal"       # NE–SE：正面迎東面海峽與南中國海海風
+    if 157.5 <= d < 247.5:
+        return "south_marine"       # SSE–WSW：偏南暖濕海洋氣流（春夏常見）
+    return "north_continental"      # W–NNE：偏北內陸冷氣流（受山勢與市區海港阻隔保溫）
+
+
 def fit_diurnal_bias(
     paired_rows: list[dict[str, Any]],
+    *,
+    ref_dt: datetime | None = None,
+    half_life_days: float = RECENCY_HALF_LIFE_DAYS,
+    wind_prior_n: float = WIND_SHRINKAGE_PRIOR_N,
 ) -> dict[str, Any]:
-    """從歷史對齊小時數據學習小西灣 24 小時微氣候偏差曲線。
+    """從歷史對齊小時數據學習小西灣 24 小時微氣候偏差與分風向修正。
 
-    原理：
-    - 小西灣屬沿海高密度市區，夜間受海水與城市熱島調節較暖，午後受海風調節較涼且偏濕。
-    - 為免個別小時樣本太少造成雜訊，每個小時 h 會用 [h-1, h, h+1] 做 3 點加權平滑（0.25, 0.5, 0.25）。
+    核心自動進化機制：
+    1. 指數時間衰減（預設半衰期 14 天）：近期實測權重高於數月前，春夏秋冬換季時自動適應。
+    2. 3 點循環平滑（0.25, 0.50, 0.25）：抑制單一小時雜訊。
+    3. 分風向貝葉斯收縮（Empirical Bayes）：
+       當某風向累積時數仍少時，修正值自動收縮趨近 0 防過擬合；
+       隨該風向樣本累積，修正值自然收斂至小西灣真實微氣候偏差。
     """
-    temp_by_h: dict[int, list[float]] = defaultdict(list)
-    hum_by_h: dict[int, list[float]] = defaultdict(list)
-    press_all: list[float] = []
+    valid_t = [
+        r for r in paired_rows
+        if r.get("model_temp") is not None and r.get("actual_temp") is not None
+    ]
+    if ref_dt is None:
+        ref_dt = (
+            datetime.fromisoformat(valid_t[-1]["hour_ts"])
+            if valid_t
+            else datetime.now(HKT)
+        )
 
-    for r in paired_rows:
-        if r["model_temp"] is None or r["actual_temp"] is None:
+    decay_k = math.log(2.0) / half_life_days if half_life_days > 0 else 0.0
+    # 超過 90 天的數據權重低於 1.2%，只掃描近 90 天維持長年高速運算
+    cutoff_dt = ref_dt - timedelta(days=90)
+
+    wt_h: dict[int, float] = defaultdict(float)
+    w_t_h: dict[int, float] = defaultdict(float)
+    wh_h: dict[int, float] = defaultdict(float)
+    w_h_h: dict[int, float] = defaultdict(float)
+
+    wt_all = w_t_all = 0.0
+    wh_all = w_h_all = 0.0
+    wp_all = w_p_all = 0.0
+
+    # 先快取解析後的時間與權重，避免第二趟重算風向殘差時重複解析
+    weighted_records: list[tuple[dict[str, Any], int, float]] = []
+    for r in valid_t:
+        rdt = datetime.fromisoformat(r["hour_ts"])
+        if rdt < cutoff_dt:
             continue
-        hh = int(r["hour_ts"][11:13])
-        temp_by_h[hh].append(r["actual_temp"] - r["model_temp"])
-        if r["model_hum"] is not None and r["actual_hum"] is not None:
-            hum_by_h[hh].append(r["actual_hum"] - r["model_hum"])
-        if r["model_pressure"] is not None and r["actual_barometer"] is not None:
-            press_all.append(r["actual_barometer"] - r["model_pressure"])
+        age_days = max(0.0, (ref_dt - rdt).total_seconds() / 86400.0)
+        w = math.exp(-decay_k * age_days) if decay_k > 0 else 1.0
+        hh = rdt.hour
+        tb = r["actual_temp"] - r["model_temp"]
 
-    all_t = [v for vals in temp_by_h.values() for v in vals]
-    all_h = [v for vals in hum_by_h.values() for v in vals]
-    global_t = sum(all_t) / len(all_t) if all_t else 0.0
-    global_h = sum(all_h) / len(all_h) if all_h else 0.0
-    global_p = sum(press_all) / len(press_all) if press_all else 0.0
+        wt_h[hh] += w * tb
+        w_t_h[hh] += w
+        wt_all += w * tb
+        w_t_all += w
 
-    # 每小時原始平均（樣本不足時以全域平均填補）
+        if r.get("model_hum") is not None and r.get("actual_hum") is not None:
+            hb = r["actual_hum"] - r["model_hum"]
+            wh_h[hh] += w * hb
+            w_h_h[hh] += w
+            wh_all += w * hb
+            w_h_all += w
+
+        if r.get("model_pressure") is not None and r.get("actual_barometer") is not None:
+            pb = r["actual_barometer"] - r["model_pressure"]
+            wp_all += w * pb
+            w_p_all += w
+
+        weighted_records.append((r, hh, w))
+
+    global_t = wt_all / w_t_all if w_t_all > 0 else 0.0
+    global_h = wh_all / w_h_all if w_h_all > 0 else 0.0
+    global_p = wp_all / w_p_all if w_p_all > 0 else 0.0
+
+    # 每小時加權平均（樣本不足時以全域加權平均填補）
     raw_t = {
-        h: (sum(temp_by_h[h]) / len(temp_by_h[h]) if temp_by_h[h] else global_t)
+        h: (wt_h[h] / w_t_h[h] if w_t_h[h] > 0 else global_t)
         for h in range(24)
     }
     raw_h = {
-        h: (sum(hum_by_h[h]) / len(hum_by_h[h]) if hum_by_h[h] else global_h)
+        h: (wh_h[h] / w_h_h[h] if w_h_h[h] > 0 else global_h)
         for h in range(24)
     }
 
-    # 3 點循環平滑（0.25 * prev + 0.50 * cur + 0.25 * next）避免過擬合單一小時
+    # 3 點循環平滑（0.25 * prev + 0.50 * cur + 0.25 * next）
     smooth_t = {
         h: round(0.25 * raw_t[(h - 1) % 24] + 0.50 * raw_t[h] + 0.25 * raw_t[(h + 1) % 24], 3)
         for h in range(24)
@@ -403,13 +471,58 @@ def fit_diurnal_bias(
         for h in range(24)
     }
 
+    # 第二趟：扣除日變化曲線後，按 3 大風向計算貝葉斯收縮殘差
+    sec_t_sum: dict[str, float] = defaultdict(float)
+    sec_t_w: dict[str, float] = defaultdict(float)
+    sec_h_sum: dict[str, float] = defaultdict(float)
+    sec_h_w: dict[str, float] = defaultdict(float)
+    sec_cnt: dict[str, int] = defaultdict(int)
+
+    for r, hh, w in weighted_records:
+        sec = classify_wind_sector(r.get("model_wind_dir"))
+        sec_cnt[sec] += 1
+        t_resid = (r["actual_temp"] - r["model_temp"]) - smooth_t[hh]
+        sec_t_sum[sec] += w * t_resid
+        sec_t_w[sec] += w
+        if r.get("model_hum") is not None and r.get("actual_hum") is not None:
+            h_resid = (r["actual_hum"] - r["model_hum"]) - smooth_h[hh]
+            sec_h_sum[sec] += w * h_resid
+            sec_h_w[sec] += w
+
+    wind_temp_adj: dict[str, float] = {}
+    wind_hum_adj: dict[str, float] = {}
+    wind_summary: list[dict[str, Any]] = []
+    for sec in ("east_coastal", "north_continental", "south_marine", "unknown"):
+        tw = sec_t_w.get(sec, 0.0)
+        hw = sec_h_w.get(sec, 0.0)
+        t_adj = sec_t_sum.get(sec, 0.0) / (tw + wind_prior_n) if tw > 0 else 0.0
+        h_adj = sec_h_sum.get(sec, 0.0) / (hw + wind_prior_n) if hw > 0 else 0.0
+        wind_temp_adj[sec] = round(t_adj, 3)
+        wind_hum_adj[sec] = round(h_adj, 2)
+        if sec != "unknown":
+            wind_summary.append(
+                {
+                    "sector": sec,
+                    "label": WIND_SECTOR_LABELS[sec],
+                    "samples": sec_cnt.get(sec, 0),
+                    "effective_weight": round(tw, 1),
+                    "temp_adj_c": round(t_adj, 2),
+                    "hum_adj_pct": round(h_adj, 1),
+                }
+            )
+
     return {
-        "sample_hours": len(all_t),
+        "sample_hours": len(valid_t),
+        "window_hours_used": len(weighted_records),
+        "half_life_days": half_life_days,
         "global_temp_bias": round(global_t, 3),
         "global_hum_bias": round(global_h, 2),
         "global_pressure_bias": round(global_p, 3),
         "hourly_temp_bias": smooth_t,
         "hourly_hum_bias": smooth_h,
+        "wind_temp_adj": wind_temp_adj,
+        "wind_hum_adj": wind_hum_adj,
+        "wind_regimes": wind_summary,
     }
 
 
@@ -420,17 +533,19 @@ def predict_corrected_temp(
     lead_hours: float,
     profile: dict[str, Any],
     current_residual: float,
+    wind_dir_deg: float | None = None,
     decay_tau_hours: float = 3.5,
 ) -> float:
     """混合修正公式：
-    修正後氣溫 = 模型原值 + 該時段小西灣微氣候偏差 + 當下殘差 * exp(-領先小時 / tau)
+    修正氣溫 = 模型原值 + 該時段日變化偏差 + 風向微氣候修正 + 當下殘差 * exp(-領先小時 / tau)
 
-    - 在未來 1–4 小時內，會平滑銜接小西灣當下的真實氣溫。
-    - 超過 12 小時後，短期殘差衰減趨近 0，自動回歸小西灣日變化微氣候修正。
+    - 未來 1–4 小時平滑銜接小西灣當下實測。
+    - 超過 12 小時回歸「14 天自動換季日變化＋分風向微氣候修正」。
     """
     diurnal = profile["hourly_temp_bias"][target_hour]
+    wind_adj = profile.get("wind_temp_adj", {}).get(classify_wind_sector(wind_dir_deg), 0.0)
     persistence = current_residual * math.exp(-max(lead_hours, 0.0) / decay_tau_hours)
-    return round(model_temp + diurnal + persistence, 1)
+    return round(model_temp + diurnal + wind_adj + persistence, 1)
 
 
 def predict_corrected_hum(
@@ -440,13 +555,15 @@ def predict_corrected_hum(
     lead_hours: float,
     profile: dict[str, Any],
     current_hum_residual: float,
+    wind_dir_deg: float | None = None,
     decay_tau_hours: float = 3.5,
 ) -> int | None:
     if model_hum is None:
         return None
     diurnal = profile["hourly_hum_bias"][target_hour]
+    wind_adj = profile.get("wind_hum_adj", {}).get(classify_wind_sector(wind_dir_deg), 0.0)
     persistence = current_hum_residual * math.exp(-max(lead_hours, 0.0) / decay_tau_hours)
-    return int(round(_clamp(model_hum + diurnal + persistence, 10.0, 100.0)))
+    return int(round(_clamp(model_hum + diurnal + wind_adj + persistence, 10.0, 100.0)))
 
 
 # =============================================================================
@@ -455,10 +572,11 @@ def predict_corrected_hum(
 def run_walk_forward_backtest(
     paired_rows: list[dict[str, Any]],
     min_train_hours: int = 48,
+    max_eval_hours: int = 720,
     horizons: tuple[int, ...] = (1, 3, 6, 12, 24),
 ) -> dict[str, Any]:
-    """嚴格因果回測：在每個時刻 t，只用 <= t 的歷史資料學習微氣候偏差，
-    再預測 t + h 小時的氣溫與濕度，公平比較「Open-Meteo 原值 vs. 小西灣修正版」。
+    """嚴格因果回測：在每個評估時刻 t，只用 <= t 的歷史資料擬合時間衰減＋分風向微氣候偏差，
+    再預測 t + h 小時的氣溫與濕度。最多評估最近 30 天（720 小時）以確保長年執行維持毫秒級速度。
     """
     valid = [
         r for r in paired_rows
@@ -469,54 +587,63 @@ def run_walk_forward_backtest(
         return {"evaluated": False, "reason": "歷史配對小時數不足（需至少 48 小時）"}
 
     by_ts = {r["hour_ts"]: r for r in valid}
-    results_by_h: dict[int, dict[str, Any]] = {}
+    start_idx = max(min_train_hours, n - max_eval_hours)
 
+    # 先為每個評估起點 t 嚴格因果擬合一次 profile，再套用到所有提前時段（加速 5 倍）
+    cached_profiles: dict[int, tuple[datetime, dict[str, Any], float, float | None]] = {}
+    for idx in range(start_idx, n):
+        now_row = valid[idx]
+        now_dt = datetime.fromisoformat(now_row["hour_ts"])
+        history_slice = valid[: idx + 1]
+        prof = fit_diurnal_bias(history_slice, ref_dt=now_dt)
+        now_sec = classify_wind_sector(now_row.get("model_wind_dir"))
+        cur_t_res = (now_row["actual_temp"] - now_row["model_temp"]) - (
+            prof["hourly_temp_bias"][now_dt.hour] + prof["wind_temp_adj"].get(now_sec, 0.0)
+        )
+        cur_h_res: float | None = None
+        if now_row["actual_hum"] is not None and now_row["model_hum"] is not None:
+            cur_h_res = (now_row["actual_hum"] - now_row["model_hum"]) - (
+                prof["hourly_hum_bias"][now_dt.hour] + prof["wind_hum_adj"].get(now_sec, 0.0)
+            )
+        cached_profiles[idx] = (now_dt, prof, cur_t_res, cur_h_res)
+
+    results_by_h: dict[int, dict[str, Any]] = {}
     for h in horizons:
         raw_t_errs: list[float] = []
         cor_t_errs: list[float] = []
         raw_h_errs: list[float] = []
         cor_h_errs: list[float] = []
 
-        for idx in range(min_train_hours, n):
-            now_row = valid[idx]
-            now_dt = datetime.fromisoformat(now_row["hour_ts"])
-            target_ts = (now_dt + timedelta(hours=h)).isoformat()
-            target_row = by_ts.get(target_ts)
+        for idx in range(start_idx, n):
+            now_dt, profile, cur_t_res, cur_h_res = cached_profiles[idx]
+            target_dt = now_dt + timedelta(hours=h)
+            target_row = by_ts.get(target_dt.isoformat())
             if target_row is None:
                 continue
 
-            # 只使用嚴格早於或等於當下時刻的歷史資料訓練（絕不偷看未來！）
-            history_slice = valid[: idx + 1]
-            profile = fit_diurnal_bias(history_slice)
-
-            now_hh = now_dt.hour
-            cur_t_res = (now_row["actual_temp"] - now_row["model_temp"]) - profile["hourly_temp_bias"][now_hh]
-
-            target_hh = (now_dt + timedelta(hours=h)).hour
             pred_t = predict_corrected_temp(
                 model_temp=target_row["model_temp"],
-                target_hour=target_hh,
+                target_hour=target_dt.hour,
                 lead_hours=float(h),
                 profile=profile,
                 current_residual=cur_t_res,
+                wind_dir_deg=target_row.get("model_wind_dir"),
             )
-
             raw_t_errs.append(target_row["actual_temp"] - target_row["model_temp"])
             cor_t_errs.append(target_row["actual_temp"] - pred_t)
 
             if (
-                now_row["actual_hum"] is not None
-                and now_row["model_hum"] is not None
+                cur_h_res is not None
                 and target_row["actual_hum"] is not None
                 and target_row["model_hum"] is not None
             ):
-                cur_h_res = (now_row["actual_hum"] - now_row["model_hum"]) - profile["hourly_hum_bias"][now_hh]
                 pred_h = predict_corrected_hum(
                     model_hum=target_row["model_hum"],
-                    target_hour=target_hh,
+                    target_hour=target_dt.hour,
                     lead_hours=float(h),
                     profile=profile,
                     current_hum_residual=cur_h_res,
+                    wind_dir_deg=target_row.get("model_wind_dir"),
                 )
                 if pred_h is not None:
                     raw_h_errs.append(target_row["actual_hum"] - target_row["model_hum"])
@@ -548,7 +675,7 @@ def run_walk_forward_backtest(
 
     return {
         "evaluated": True,
-        "method": "嚴格因果滾動回測（僅使用過去實測學習日變化偏差＋短期殘差衰減）",
+        "method": "嚴格因果滾動回測（14 天指數時間衰減自動換季＋分風向貝葉斯收縮＋短期殘差銜接）",
         "min_train_hours": min_train_hours,
         "total_paired_hours": n,
         "horizons": list(results_by_h.values()),
@@ -655,27 +782,29 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
     cur_hour_dt = latest_dt.replace(minute=0, second=0, microsecond=0)
     cur_hour_iso = cur_hour_dt.isoformat()
 
-    # 取得當下時刻的 Open-Meteo 基準值以計算「此刻實測殘差」
+    # 取得當下時刻的 Open-Meteo 基準值以計算「此刻實測殘差」（扣除日變化與分風向微氣候偏差）
     cur_t_residual = 0.0
     cur_h_residual = 0.0
     if latest_om_issue:
         om_now_row = conn.execute(
             """
-            SELECT temp_2m, humidity_2m FROM open_meteo_forecasts
+            SELECT temp_2m, humidity_2m, wind_dir_10m FROM open_meteo_forecasts
             WHERE issued_hour = ? AND target_time = ?
             """,
             (latest_om_issue, cur_hour_iso),
         ).fetchone()
-        if om_now_row and om_now_row["temp_2m"] is not None and latest_obs["temp_out"] is not None:
-            cur_t_residual = (
-                (latest_obs["temp_out"] - om_now_row["temp_2m"])
-                - profile["hourly_temp_bias"][cur_hour_dt.hour]
-            )
-        if om_now_row and om_now_row["humidity_2m"] is not None and latest_obs["humidity_out"] is not None:
-            cur_h_residual = (
-                (latest_obs["humidity_out"] - om_now_row["humidity_2m"])
-                - profile["hourly_hum_bias"][cur_hour_dt.hour]
-            )
+        if om_now_row:
+            now_sec = classify_wind_sector(om_now_row["wind_dir_10m"])
+            if om_now_row["temp_2m"] is not None and latest_obs["temp_out"] is not None:
+                cur_t_residual = (latest_obs["temp_out"] - om_now_row["temp_2m"]) - (
+                    profile["hourly_temp_bias"][cur_hour_dt.hour]
+                    + profile["wind_temp_adj"].get(now_sec, 0.0)
+                )
+            if om_now_row["humidity_2m"] is not None and latest_obs["humidity_out"] is not None:
+                cur_h_residual = (latest_obs["humidity_out"] - om_now_row["humidity_2m"]) - (
+                    profile["hourly_hum_bias"][cur_hour_dt.hour]
+                    + profile["wind_hum_adj"].get(now_sec, 0.0)
+                )
 
     forecast_48h: list[dict[str, Any]] = []
     if latest_om_issue:
@@ -698,6 +827,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
                     lead_hours=lead_h,
                     profile=profile,
                     current_residual=cur_t_residual,
+                    wind_dir_deg=r["wind_dir_10m"],
                 )
                 if r["temp_2m"] is not None
                 else None
@@ -708,6 +838,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
                 lead_hours=lead_h,
                 profile=profile,
                 current_hum_residual=cur_h_residual,
+                wind_dir_deg=r["wind_dir_10m"],
             )
             w_label, w_icon = wmo_info(r["weather_code"])
             w_dir = deg_to_compass(r["wind_dir_10m"])
@@ -928,10 +1059,13 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
         "forecast_48h": forecast_48h,
         "microclimate_profile": {
             "sample_hours": profile["sample_hours"],
+            "window_hours_used": profile["window_hours_used"],
+            "half_life_days": profile["half_life_days"],
             "global_temp_bias_c": round(profile["global_temp_bias"], 2),
             "global_hum_bias_pct": round(profile["global_hum_bias"], 1),
             "global_pressure_bias_hpa": round(profile["global_pressure_bias"], 2),
             "current_temp_residual_c": round(cur_t_residual, 2),
+            "wind_regimes": profile["wind_regimes"],
             "hourly_curve": [
                 {
                     "hour": h,

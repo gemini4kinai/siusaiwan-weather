@@ -10,6 +10,9 @@ venv/
 *.db-shm
 *.db-journal
 
+# Generated bulk CSV exports (regenerable anytime via --export-csv; excluded from Git to prevent repo bloat)
+data/exports/
+
 # Local logs & OS files
 data/cron.log
 .DS_Store

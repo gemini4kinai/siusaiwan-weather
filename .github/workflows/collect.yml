@@ -30,19 +30,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Poll LHYMSS, HKO & Open-Meteo and compute forecast
+      - name: Poll LHYMSS, HKO & Open-Meteo, maintain DB, and compute forecast
         run: |
-          python3 -m collector.main --mode poll --export-csv --stats
+          python3 -m collector.main --mode poll --prune --keep-days 30 --stats
           python3 -m engine.forecast --print-summary
           python3 -c 'import sqlite3; c=sqlite3.connect("data/weather.db"); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()'
 
-      - name: Commit updated database, exports, and dashboard JSON
+      - name: Commit updated database and dashboard JSON
         run: |
           git config user.name "weather-collector-bot"
           git config user.email "weather-collector-bot@users.noreply.github.com"
-          git add data/weather.db data/dashboard_data.json web/data/dashboard_data.json data/exports/
+          git add data/weather.db data/dashboard_data.json web/data/dashboard_data.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): update Siu Sai Wan weather & forecast ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main || true
             git push
           else
             echo "No new changes to commit."

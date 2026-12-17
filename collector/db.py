@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -211,9 +212,28 @@ CREATE TABLE IF NOT EXISTS hko_nine_day_forecasts (
     PRIMARY KEY (update_time, forecast_date)
 );
 
--- Aligned hourly view comparing Siu Sai Wan actual observations vs Open-Meteo model
-CREATE VIEW IF NOT EXISTS v_hourly_model_vs_actual AS
-WITH actual_hourly AS (
+-- Permanent hourly archive (downsampled from observations_1min before 30-day pruning)
+CREATE TABLE IF NOT EXISTS observations_hourly (
+    hour_ts          TEXT PRIMARY KEY,   -- ISO 8601 e.g. 2026-12-08T00:00:00+08:00
+    obs_minutes      INTEGER NOT NULL,
+    actual_temp      REAL,
+    temp_hi          REAL,
+    temp_low         REAL,
+    actual_hum       REAL,
+    actual_dew       REAL,
+    actual_barometer REAL,
+    actual_rain      REAL,
+    actual_wind_speed REAL,
+    wind_gust_max    REAL,
+    actual_solar_rad REAL,
+    uv_max           REAL,
+    archived_at      TEXT NOT NULL
+);
+
+-- Aligned hourly view comparing Siu Sai Wan actual observations (1-min + archived hourly) vs Open-Meteo model
+DROP VIEW IF EXISTS v_hourly_model_vs_actual;
+CREATE VIEW v_hourly_model_vs_actual AS
+WITH live_hourly AS (
     SELECT
         substr(observed_at, 1, 13) || ':00:00+08:00' AS hour_ts,
         COUNT(*) AS obs_minutes,
@@ -226,6 +246,22 @@ WITH actual_hourly AS (
         ROUND(AVG(solar_rad), 1) AS actual_solar_rad
     FROM observations_1min
     GROUP BY substr(observed_at, 1, 13)
+),
+actual_hourly AS (
+    SELECT * FROM live_hourly
+    UNION ALL
+    SELECT
+        h.hour_ts,
+        h.obs_minutes,
+        h.actual_temp,
+        h.actual_hum,
+        h.actual_dew,
+        h.actual_barometer,
+        h.actual_rain,
+        h.actual_wind_speed,
+        h.actual_solar_rad
+    FROM observations_hourly h
+    WHERE NOT EXISTS (SELECT 1 FROM live_hourly l WHERE l.hour_ts = h.hour_ts)
 ),
 best_model AS (
     SELECT
@@ -830,8 +866,13 @@ def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
         """
     ).fetchone()
 
+    hourly_arch_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, MIN(hour_ts) AS min_ts, MAX(hour_ts) AS max_ts FROM observations_hourly"
+    ).fetchone()
+
     return {
         "observations_1min": dict(obs_row) if obs_row else {},
+        "observations_hourly_archive": dict(hourly_arch_row) if hourly_arch_row else {},
         "latest_observation": dict(latest_obs) if latest_obs else {},
         "live_snapshots": dict(live_row) if live_row else {},
         "daily_summaries": dict(daily_row) if daily_row else {},
@@ -841,4 +882,117 @@ def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
         "hko_local_forecasts": dict(hko_flw_row) if hko_flw_row else {},
         "hko_nine_day_forecasts": dict(hko_fnd_row) if hko_fnd_row else {},
         "siusaiwan_vs_open_meteo_bias": dict(bias_row) if bias_row else {},
+    }
+
+
+def prune_and_archive(
+    conn: sqlite3.Connection,
+    *,
+    keep_1min_days: int = 30,
+    keep_logs_days: int = 30,
+    keep_hko_obs_days: int = 90,
+    archived_at: str | None = None,
+) -> dict[str, int]:
+    """Archive old 1-minute data into permanent hourly summaries and prune bulky rows.
+
+    Keeps weather.db compact (< ~25 MB) for multi-year free GitHub hosting without losing
+    hourly climate history, daily/monthly summaries, or canonical forecast-vs-actual pairs.
+    """
+    hkt = timezone(timedelta(hours=8))
+    now_dt = datetime.now(hkt).replace(microsecond=0)
+    if archived_at is None:
+        archived_at = now_dt.isoformat()
+
+    cutoff_1min = (now_dt - timedelta(days=keep_1min_days)).replace(minute=0, second=0).isoformat()
+    cutoff_logs = (now_dt - timedelta(days=keep_logs_days)).isoformat()
+    cutoff_hko = (now_dt - timedelta(days=keep_hko_obs_days)).isoformat()
+
+    with conn:
+        # 1. Archive completed hours older than keep_1min_days into permanent observations_hourly
+        arch_cur = conn.execute(
+            """
+            INSERT INTO observations_hourly (
+                hour_ts, obs_minutes, actual_temp, temp_hi, temp_low,
+                actual_hum, actual_dew, actual_barometer, actual_rain,
+                actual_wind_speed, wind_gust_max, actual_solar_rad, uv_max,
+                archived_at
+            )
+            SELECT
+                substr(observed_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+                COUNT(*) AS obs_minutes,
+                ROUND(AVG(temp_out), 2),
+                MAX(temp_hi),
+                MIN(temp_low),
+                ROUND(AVG(humidity_out), 1),
+                ROUND(AVG(dew_point), 2),
+                ROUND(AVG(barometer), 2),
+                ROUND(SUM(COALESCE(rain, 0)), 2),
+                ROUND(AVG(wind_speed), 2),
+                MAX(wind_gust),
+                ROUND(AVG(solar_rad), 1),
+                MAX(uv_index),
+                ?
+            FROM observations_1min
+            WHERE observed_at < ?
+            GROUP BY substr(observed_at, 1, 13)
+            ON CONFLICT(hour_ts) DO UPDATE SET
+                obs_minutes       = excluded.obs_minutes,
+                actual_temp       = excluded.actual_temp,
+                temp_hi           = excluded.temp_hi,
+                temp_low          = excluded.temp_low,
+                actual_hum        = excluded.actual_hum,
+                actual_dew        = excluded.actual_dew,
+                actual_barometer  = excluded.actual_barometer,
+                actual_rain       = excluded.actual_rain,
+                actual_wind_speed = excluded.actual_wind_speed,
+                wind_gust_max     = excluded.wind_gust_max,
+                actual_solar_rad  = excluded.actual_solar_rad,
+                uv_max            = excluded.uv_max,
+                archived_at       = excluded.archived_at
+            """,
+            (archived_at, cutoff_1min),
+        )
+        archived_hours = arch_cur.rowcount
+
+        # 2. Prune 1-minute rows already archived
+        pruned_1min = conn.execute(
+            "DELETE FROM observations_1min WHERE observed_at < ?",
+            (cutoff_1min,),
+        ).rowcount
+
+        # 3. Prune non-canonical Open-Meteo lead hours older than keep_1min_days
+        #    (retain lead_hours <= 0 backfill + canonical 1/3/6/12/24h evaluation snapshots forever)
+        pruned_om = conn.execute(
+            """
+            DELETE FROM open_meteo_forecasts
+            WHERE target_time < ?
+              AND lead_hours > 0
+              AND lead_hours NOT IN (1, 3, 6, 12, 24)
+            """,
+            (cutoff_1min,),
+        ).rowcount
+
+        # 4. Prune high-frequency HKO regional obs older than keep_hko_obs_days
+        pruned_hko = conn.execute(
+            "DELETE FROM hko_regional_obs WHERE recorded_at < ?",
+            (cutoff_hko,),
+        ).rowcount
+
+        # 5. Prune old operational fetch logs
+        pruned_logs = conn.execute(
+            "DELETE FROM fetch_logs WHERE fetched_at < ?",
+            (cutoff_logs,),
+        ).rowcount
+
+    total_pruned = pruned_1min + pruned_om + pruned_hko + pruned_logs
+    if total_pruned > 0:
+        conn.execute("VACUUM")
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+    return {
+        "archived_hours": archived_hours,
+        "pruned_1min": pruned_1min,
+        "pruned_open_meteo": pruned_om,
+        "pruned_hko_obs": pruned_hko,
+        "pruned_fetch_logs": pruned_logs,
     }

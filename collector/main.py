@@ -441,6 +441,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help=f"CSV export directory (default: {DEFAULT_EXPORT_DIR})",
     )
     p.add_argument(
+        "--prune",
+        action="store_true",
+        help="Archive 1-min observations older than --keep-days into hourly table and prune old high-volume rows to prevent repo bloat.",
+    )
+    p.add_argument(
+        "--keep-days",
+        type=int,
+        default=30,
+        help="Retention window in days for 1-min observations and full forecast runs when --prune is set (default 30).",
+    )
+    p.add_argument(
         "--stats",
         action="store_true",
         help="Print database summary statistics as JSON.",
@@ -450,7 +461,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    if args.mode is None and not args.export_csv and not args.stats:
+    if args.mode is None and not args.export_csv and not args.stats and not args.prune:
         args.mode = "poll"
 
     conn = db.connect(args.db)
@@ -468,6 +479,15 @@ def main(argv: list[str] | None = None) -> int:
                 export_dir=args.export_dir if args.export_csv else None,
                 skip_external=args.skip_external,
             )
+
+        if args.prune and args.mode != "daemon":
+            prune_res = db.prune_and_archive(
+                conn,
+                keep_1min_days=args.keep_days,
+                keep_logs_days=args.keep_days,
+                archived_at=now_hkt_iso(),
+            )
+            logger.info("Retention maintenance: %s", json.dumps(prune_res, ensure_ascii=False))
 
         if args.export_csv and args.mode != "daemon":
             written = db.export_tables_to_csv(conn, args.export_dir)

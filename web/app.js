@@ -471,13 +471,19 @@
   function renderDiurnalProfile(data) {
     const mp = data.microclimate_profile || {};
     const curve = mp.hourly_curve || [];
-    $("bias-sample-tag").textContent = `${mp.sample_hours || 0} 小時配對樣本`;
+    const hlPart = mp.half_life_days ? ` · ${mp.half_life_days}日自動換季` : "";
+    $("bias-sample-tag").textContent = `${mp.sample_hours || 0} 小時樣本${hlPart}`;
 
     if (curve.length) {
       const maxPt = curve.reduce((a, b) => (b.temp_bias_c > a.temp_bias_c ? b : a));
       const minPt = curve.reduce((a, b) => (b.temp_bias_c < a.temp_bias_c ? b : a));
+      const windParts = (mp.wind_regimes || [])
+        .filter((w) => w.samples >= 12)
+        .map((w) => `${escapeHtml(w.label)} <strong>${w.temp_adj_c >= 0 ? "+" : ""}${Number(w.temp_adj_c).toFixed(2)}°C</strong>`)
+        .join("、");
+      const windSentence = windParts ? `<br>分風向微調（自動貝葉斯收縮）：${windParts}。` : "";
       $("microclimate-insight").innerHTML =
-        `小西灣沿海高密度市區特徵明顯：清晨 <strong>${maxPt.label}</strong> 實測平均比全球模型暖 <strong>+${maxPt.temp_bias_c.toFixed(1)}°C</strong>（海水與建築保溫效應）；午後 <strong>${minPt.label}</strong> 受海風調節反而較涼 <strong>${minPt.temp_bias_c.toFixed(1)}°C</strong>，整體濕度平均高出 <strong>+${fmtNum(mp.global_hum_bias_pct, 1)}%</strong>。`;
+        `小西灣沿海高密度市區特徵明顯：清晨 <strong>${maxPt.label}</strong> 實測平均比全球模型暖 <strong>+${maxPt.temp_bias_c.toFixed(1)}°C</strong>；午後 <strong>${minPt.label}</strong> 受海風調節相對偏涼 <strong>${minPt.temp_bias_c.toFixed(1)}°C</strong>，整體濕度平均高出 <strong>+${fmtNum(mp.global_hum_bias_pct, 1)}%</strong>。${windSentence}`;
     }
 
     const host = $("diurnal-chart-svg");
