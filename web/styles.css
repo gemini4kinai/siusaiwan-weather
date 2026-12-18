@@ -588,6 +588,95 @@ body {
 }
 
 /* 圖表分頁按鈕與圖例 */
+.chart-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.confidence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.confidence-pill.high {
+  background: var(--emerald-soft);
+  color: #065f46;
+  border: 1px solid rgba(5, 150, 105, 0.22);
+}
+
+.confidence-pill.medium {
+  background: var(--amber-soft);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.24);
+}
+
+.confidence-pill.low {
+  background: var(--coral-soft);
+  color: #991b1b;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+.chart-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ecmwf-toggle-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ecmwf-toggle-btn:hover {
+  border-color: rgba(2, 104, 179, 0.35);
+  color: var(--blue-primary);
+  background: #f5faff;
+}
+
+.ecmwf-toggle-btn .toggle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ecmwf-toggle-btn.active {
+  background: var(--blue-soft);
+  border-color: rgba(2, 104, 179, 0.42);
+  color: var(--blue-primary);
+  box-shadow: 0 2px 6px rgba(2, 104, 179, 0.1);
+}
+
+.ecmwf-toggle-btn.active .toggle-dot {
+  background: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
+}
+
 .tab-group {
   display: inline-flex;
   background: #eaf3fb;
@@ -641,6 +730,18 @@ body {
 .legend-swatch.dashed {
   background: transparent !important;
   border-top: 2px dashed #94a3b8;
+  height: 0;
+}
+
+.legend-swatch.ecmwf-ifs {
+  background: transparent !important;
+  border-top: 2.2px dashed #ea580c;
+  height: 0;
+}
+
+.legend-swatch.ecmwf-aifs {
+  background: transparent !important;
+  border-top: 2.4px dotted #059669;
   height: 0;
 }
 
@@ -790,6 +891,88 @@ body {
   border: 1px solid rgba(2, 104, 179, 0.14);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
+}
+
+.ensemble-weights-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ew-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.ew-head strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.ew-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.weight-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.weight-chip .wc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.77rem;
+}
+
+.weight-chip .wc-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.weight-chip .wc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.weight-chip .wc-pct {
+  font-weight: 700;
+  color: var(--blue-primary);
+}
+
+.weight-chip .wc-mae {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.ew-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
 }
 
 .backtest-list {
@@ -1085,8 +1268,12 @@ body {
   .hero-metrics {
     grid-template-columns: repeat(2, 1fr);
   }
-  .mini-instruments {
+  .mini-instruments,
+  .ew-chips {
     grid-template-columns: 1fr;
+  }
+  .chart-controls-row {
+    justify-content: flex-start;
   }
   .day-row {
     grid-template-columns: 68px 1fr 98px;

@@ -462,14 +462,48 @@ def classify_wind_sector(deg: float | None) -> str:
     return "north_continental"      # W–NNE：偏北內陸冷氣流（受山勢與市區海港阻隔保溫）
 
 
+# 支援的多模式 NWP 清單（均由 Open-Meteo 單一 API 請求同步取得）
+NWP_MODELS: list[dict[str, str]] = [
+    {
+        "id": "best_match",
+        "label": "Open-Meteo 整合",
+        "short_label": "Open-Meteo",
+        "view_temp": "model_temp",
+        "view_hum": "model_hum",
+        "fc_temp": "temp_2m",
+        "fc_hum": "humidity_2m",
+    },
+    {
+        "id": "ecmwf_aifs",
+        "label": "ECMWF AIFS (AI)",
+        "short_label": "ECMWF AIFS",
+        "view_temp": "ecmwf_aifs_temp",
+        "view_hum": "ecmwf_aifs_hum",
+        "fc_temp": "ecmwf_aifs_temp",
+        "fc_hum": "ecmwf_aifs_hum",
+    },
+    {
+        "id": "ecmwf_ifs",
+        "label": "ECMWF IFS (物理)",
+        "short_label": "ECMWF IFS",
+        "view_temp": "ecmwf_ifs_temp",
+        "view_hum": "ecmwf_ifs_hum",
+        "fc_temp": "ecmwf_ifs_temp",
+        "fc_hum": "ecmwf_ifs_hum",
+    },
+]
+
+
 def fit_diurnal_bias(
     paired_rows: list[dict[str, Any]],
     *,
+    temp_key: str = "model_temp",
+    hum_key: str = "model_hum",
     ref_dt: datetime | None = None,
     half_life_days: float = RECENCY_HALF_LIFE_DAYS,
     wind_prior_n: float = WIND_SHRINKAGE_PRIOR_N,
 ) -> dict[str, Any]:
-    """從歷史對齊小時數據學習小西灣 24 小時微氣候偏差與分風向修正。
+    """從歷史對齊小時數據學習單一 NWP 模式在小西灣的 24 小時微氣候偏差與分風向修正。
 
     核心自動進化機制：
     1. 指數時間衰減（預設半衰期 14 天）：近期實測權重高於數月前，春夏秋冬換季時自動適應。
@@ -480,7 +514,7 @@ def fit_diurnal_bias(
     """
     valid_t = [
         r for r in paired_rows
-        if r.get("model_temp") is not None and r.get("actual_temp") is not None
+        if r.get(temp_key) is not None and r.get("actual_temp") is not None
     ]
     if ref_dt is None:
         ref_dt = (
@@ -490,7 +524,6 @@ def fit_diurnal_bias(
         )
 
     decay_k = math.log(2.0) / half_life_days if half_life_days > 0 else 0.0
-    # 超過 90 天的數據權重低於 1.2%，只掃描近 90 天維持長年高速運算
     cutoff_dt = ref_dt - timedelta(days=90)
 
     wt_h: dict[int, float] = defaultdict(float)
@@ -502,7 +535,6 @@ def fit_diurnal_bias(
     wh_all = w_h_all = 0.0
     wp_all = w_p_all = 0.0
 
-    # 先快取解析後的時間與權重，避免第二趟重算風向殘差時重複解析
     weighted_records: list[tuple[dict[str, Any], int, float]] = []
     for r in valid_t:
         rdt = datetime.fromisoformat(r["hour_ts"])
@@ -511,15 +543,15 @@ def fit_diurnal_bias(
         age_days = max(0.0, (ref_dt - rdt).total_seconds() / 86400.0)
         w = math.exp(-decay_k * age_days) if decay_k > 0 else 1.0
         hh = rdt.hour
-        tb = r["actual_temp"] - r["model_temp"]
+        tb = r["actual_temp"] - r[temp_key]
 
         wt_h[hh] += w * tb
         w_t_h[hh] += w
         wt_all += w * tb
         w_t_all += w
 
-        if r.get("model_hum") is not None and r.get("actual_hum") is not None:
-            hb = r["actual_hum"] - r["model_hum"]
+        if r.get(hum_key) is not None and r.get("actual_hum") is not None:
+            hb = r["actual_hum"] - r[hum_key]
             wh_h[hh] += w * hb
             w_h_h[hh] += w
             wh_all += w * hb
@@ -536,7 +568,6 @@ def fit_diurnal_bias(
     global_h = wh_all / w_h_all if w_h_all > 0 else 0.0
     global_p = wp_all / w_p_all if w_p_all > 0 else 0.0
 
-    # 每小時加權平均（樣本不足時以全域加權平均填補）
     raw_t = {
         h: (wt_h[h] / w_t_h[h] if w_t_h[h] > 0 else global_t)
         for h in range(24)
@@ -546,7 +577,6 @@ def fit_diurnal_bias(
         for h in range(24)
     }
 
-    # 3 點循環平滑（0.25 * prev + 0.50 * cur + 0.25 * next）
     smooth_t = {
         h: round(0.25 * raw_t[(h - 1) % 24] + 0.50 * raw_t[h] + 0.25 * raw_t[(h + 1) % 24], 3)
         for h in range(24)
@@ -566,11 +596,11 @@ def fit_diurnal_bias(
     for r, hh, w in weighted_records:
         sec = classify_wind_sector(r.get("model_wind_dir"))
         sec_cnt[sec] += 1
-        t_resid = (r["actual_temp"] - r["model_temp"]) - smooth_t[hh]
+        t_resid = (r["actual_temp"] - r[temp_key]) - smooth_t[hh]
         sec_t_sum[sec] += w * t_resid
         sec_t_w[sec] += w
-        if r.get("model_hum") is not None and r.get("actual_hum") is not None:
-            h_resid = (r["actual_hum"] - r["model_hum"]) - smooth_h[hh]
+        if r.get(hum_key) is not None and r.get("actual_hum") is not None:
+            h_resid = (r["actual_hum"] - r[hum_key]) - smooth_h[hh]
             sec_h_sum[sec] += w * h_resid
             sec_h_w[sec] += w
 
@@ -596,6 +626,19 @@ def fit_diurnal_bias(
                 }
             )
 
+    # 計算該模式經日變化＋分風向校正後的近期加權殘差 MAE（用於多模式動態權重）
+    cal_abs_t = cal_w_t = 0.0
+    cal_abs_h = cal_w_h = 0.0
+    for r, hh, w in weighted_records:
+        sec = classify_wind_sector(r.get("model_wind_dir"))
+        pred_base_t = r[temp_key] + smooth_t[hh] + wind_temp_adj.get(sec, 0.0)
+        cal_abs_t += w * abs(r["actual_temp"] - pred_base_t)
+        cal_w_t += w
+        if r.get(hum_key) is not None and r.get("actual_hum") is not None:
+            pred_base_h = r[hum_key] + smooth_h[hh] + wind_hum_adj.get(sec, 0.0)
+            cal_abs_h += w * abs(r["actual_hum"] - pred_base_h)
+            cal_w_h += w
+
     return {
         "sample_hours": len(valid_t),
         "window_hours_used": len(weighted_records),
@@ -603,12 +646,121 @@ def fit_diurnal_bias(
         "global_temp_bias": round(global_t, 3),
         "global_hum_bias": round(global_h, 2),
         "global_pressure_bias": round(global_p, 3),
+        "cal_temp_mae": round(cal_abs_t / cal_w_t, 3) if cal_w_t > 0 else 2.0,
+        "cal_hum_mae": round(cal_abs_h / cal_w_h, 2) if cal_w_h > 0 else 10.0,
         "hourly_temp_bias": smooth_t,
         "hourly_hum_bias": smooth_h,
         "wind_temp_adj": wind_temp_adj,
         "wind_hum_adj": wind_hum_adj,
         "wind_regimes": wind_summary,
     }
+
+
+def fit_ensemble_profiles(
+    paired_rows: list[dict[str, Any]],
+    *,
+    ref_dt: datetime | None = None,
+    min_model_hours: int = 24,
+) -> dict[str, Any]:
+    """獨立擬合每個 NWP 模式在小西灣的偏差曲線，並依近期實測誤差自動分配反方差動態權重。"""
+    profiles: dict[str, dict[str, Any]] = {}
+    raw_weights_t: dict[str, float] = {}
+    raw_weights_h: dict[str, float] = {}
+
+    for spec in NWP_MODELS:
+        mid = spec["id"]
+        prof = fit_diurnal_bias(
+            paired_rows,
+            temp_key=spec["view_temp"],
+            hum_key=spec["view_hum"],
+            ref_dt=ref_dt,
+        )
+        profiles[mid] = prof
+        if prof["window_hours_used"] >= min_model_hours:
+            # 反誤差平方權重（加平滑常數 0.15 防止單一模式過早壟斷）
+            raw_weights_t[mid] = 1.0 / (prof["cal_temp_mae"] ** 2 + 0.15)
+            raw_weights_h[mid] = 1.0 / (max(prof["cal_hum_mae"], 1.0) ** 2 + 4.0)
+
+    if not raw_weights_t:
+        raw_weights_t = {"best_match": 1.0}
+        raw_weights_h = {"best_match": 1.0}
+
+    sum_wt = sum(raw_weights_t.values())
+    sum_wh = sum(raw_weights_h.values())
+    weights_t = {k: v / sum_wt for k, v in raw_weights_t.items()}
+    weights_h = {k: v / sum_wh for k, v in raw_weights_h.items()}
+
+    model_cards: list[dict[str, Any]] = []
+    for spec in NWP_MODELS:
+        mid = spec["id"]
+        if mid in weights_t:
+            p = profiles[mid]
+            model_cards.append(
+                {
+                    "id": mid,
+                    "label": spec["label"],
+                    "short_label": spec["short_label"],
+                    "weight_pct": round(weights_t[mid] * 100.0, 1),
+                    "cal_temp_mae_c": round(p["cal_temp_mae"], 2),
+                    "raw_temp_bias_c": round(p["global_temp_bias"], 2),
+                    "samples": p["window_hours_used"],
+                }
+            )
+    model_cards.sort(key=lambda x: x["weight_pct"], reverse=True)
+
+    return {
+        "profiles": profiles,
+        "weights_t": weights_t,
+        "weights_h": weights_h,
+        "active_models": model_cards,
+    }
+
+
+def compute_ensemble_base(
+    *,
+    row: dict[str, Any],
+    target_hour: int,
+    wind_dir_deg: float | None,
+    ensemble: dict[str, Any],
+    use_forecast_keys: bool = False,
+) -> tuple[float | None, float | None, dict[str, float], float | None]:
+    """計算單一目標小時的多模式微氣候校正基準值與各模式分歧度（Spread）。"""
+    sec = classify_wind_sector(wind_dir_deg)
+    t_num = t_den = 0.0
+    h_num = h_den = 0.0
+    per_model_cal_t: dict[str, float] = {}
+
+    for spec in NWP_MODELS:
+        mid = spec["id"]
+        if mid not in ensemble["weights_t"]:
+            continue
+        prof = ensemble["profiles"][mid]
+        tk = spec["fc_temp"] if use_forecast_keys else spec["view_temp"]
+        hk = spec["fc_hum"] if use_forecast_keys else spec["view_hum"]
+
+        t_val = row.get(tk)
+        if t_val is not None:
+            cal_t = float(t_val) + prof["hourly_temp_bias"][target_hour] + prof["wind_temp_adj"].get(sec, 0.0)
+            per_model_cal_t[mid] = round(cal_t, 2)
+            wt = ensemble["weights_t"][mid]
+            t_num += wt * cal_t
+            t_den += wt
+
+        h_val = row.get(hk)
+        if h_val is not None:
+            cal_h = float(h_val) + prof["hourly_hum_bias"][target_hour] + prof["wind_hum_adj"].get(sec, 0.0)
+            wh = ensemble["weights_h"][mid]
+            h_num += wh * cal_h
+            h_den += wh
+
+    base_t = (t_num / t_den) if t_den > 0 else None
+    base_h = (h_num / h_den) if h_den > 0 else None
+    spread_c = (
+        round(max(per_model_cal_t.values()) - min(per_model_cal_t.values()), 2)
+        if len(per_model_cal_t) >= 2
+        else None
+    )
+    return base_t, base_h, per_model_cal_t, spread_c
 
 
 def predict_corrected_temp(
@@ -621,12 +773,7 @@ def predict_corrected_temp(
     wind_dir_deg: float | None = None,
     decay_tau_hours: float = 3.5,
 ) -> float:
-    """混合修正公式：
-    修正氣溫 = 模型原值 + 該時段日變化偏差 + 風向微氣候修正 + 當下殘差 * exp(-領先小時 / tau)
-
-    - 未來 1–4 小時平滑銜接小西灣當下實測。
-    - 超過 12 小時回歸「14 天自動換季日變化＋分風向微氣候修正」。
-    """
+    """單模式混合修正公式（保留供向後相容與單獨測試）。"""
     diurnal = profile["hourly_temp_bias"][target_hour]
     wind_adj = profile.get("wind_temp_adj", {}).get(classify_wind_sector(wind_dir_deg), 0.0)
     persistence = current_residual * math.exp(-max(lead_hours, 0.0) / decay_tau_hours)
@@ -652,16 +799,17 @@ def predict_corrected_hum(
 
 
 # =============================================================================
-# 模組 D：嚴格因果滾動回測（Walk-Forward Backtest）
+# 模組 D：嚴格因果滾動回測（Walk-Forward Backtest — 驗證多模式動態集成）
 # =============================================================================
 def run_walk_forward_backtest(
     paired_rows: list[dict[str, Any]],
     min_train_hours: int = 48,
     max_eval_hours: int = 720,
     horizons: tuple[int, ...] = (1, 3, 6, 12, 24),
+    decay_tau_hours: float = 3.5,
 ) -> dict[str, Any]:
-    """嚴格因果回測：在每個評估時刻 t，只用 <= t 的歷史資料擬合時間衰減＋分風向微氣候偏差，
-    再預測 t + h 小時的氣溫與濕度。最多評估最近 30 天（720 小時）以確保長年執行維持毫秒級速度。
+    """嚴格因果回測：在每個評估時刻 t，只用 <= t 的歷史資料獨立擬合 Open-Meteo、ECMWF IFS 與 AIFS
+    的微氣候偏差及動態權重，再預測 t + h 小時的氣溫與濕度。
     """
     valid = [
         r for r in paired_rows
@@ -674,23 +822,26 @@ def run_walk_forward_backtest(
     by_ts = {r["hour_ts"]: r for r in valid}
     start_idx = max(min_train_hours, n - max_eval_hours)
 
-    # 先為每個評估起點 t 嚴格因果擬合一次 profile，再套用到所有提前時段（加速 5 倍）
-    cached_profiles: dict[int, tuple[datetime, dict[str, Any], float, float | None]] = {}
+    cached_states: dict[int, tuple[datetime, dict[str, Any], float, float | None]] = {}
     for idx in range(start_idx, n):
         now_row = valid[idx]
         now_dt = datetime.fromisoformat(now_row["hour_ts"])
         history_slice = valid[: idx + 1]
-        prof = fit_diurnal_bias(history_slice, ref_dt=now_dt)
-        now_sec = classify_wind_sector(now_row.get("model_wind_dir"))
-        cur_t_res = (now_row["actual_temp"] - now_row["model_temp"]) - (
-            prof["hourly_temp_bias"][now_dt.hour] + prof["wind_temp_adj"].get(now_sec, 0.0)
+        ens = fit_ensemble_profiles(history_slice, ref_dt=now_dt)
+        now_base_t, now_base_h, _, _ = compute_ensemble_base(
+            row=now_row,
+            target_hour=now_dt.hour,
+            wind_dir_deg=now_row.get("model_wind_dir"),
+            ensemble=ens,
+            use_forecast_keys=False,
         )
-        cur_h_res: float | None = None
-        if now_row["actual_hum"] is not None and now_row["model_hum"] is not None:
-            cur_h_res = (now_row["actual_hum"] - now_row["model_hum"]) - (
-                prof["hourly_hum_bias"][now_dt.hour] + prof["wind_hum_adj"].get(now_sec, 0.0)
-            )
-        cached_profiles[idx] = (now_dt, prof, cur_t_res, cur_h_res)
+        cur_t_res = (now_row["actual_temp"] - now_base_t) if now_base_t is not None else 0.0
+        cur_h_res = (
+            (now_row["actual_hum"] - now_base_h)
+            if (now_row["actual_hum"] is not None and now_base_h is not None)
+            else None
+        )
+        cached_states[idx] = (now_dt, ens, cur_t_res, cur_h_res)
 
     results_by_h: dict[int, dict[str, Any]] = {}
     for h in horizons:
@@ -698,41 +849,38 @@ def run_walk_forward_backtest(
         cor_t_errs: list[float] = []
         raw_h_errs: list[float] = []
         cor_h_errs: list[float] = []
+        decay_factor = math.exp(-float(h) / decay_tau_hours)
 
         for idx in range(start_idx, n):
-            now_dt, profile, cur_t_res, cur_h_res = cached_profiles[idx]
+            now_dt, ens, cur_t_res, cur_h_res = cached_states[idx]
             target_dt = now_dt + timedelta(hours=h)
             target_row = by_ts.get(target_dt.isoformat())
             if target_row is None:
                 continue
 
-            pred_t = predict_corrected_temp(
-                model_temp=target_row["model_temp"],
+            base_t, base_h, _, _ = compute_ensemble_base(
+                row=target_row,
                 target_hour=target_dt.hour,
-                lead_hours=float(h),
-                profile=profile,
-                current_residual=cur_t_res,
                 wind_dir_deg=target_row.get("model_wind_dir"),
+                ensemble=ens,
+                use_forecast_keys=False,
             )
+            if base_t is None:
+                continue
+
+            pred_t = round(base_t + cur_t_res * decay_factor, 1)
             raw_t_errs.append(target_row["actual_temp"] - target_row["model_temp"])
             cor_t_errs.append(target_row["actual_temp"] - pred_t)
 
             if (
                 cur_h_res is not None
+                and base_h is not None
                 and target_row["actual_hum"] is not None
                 and target_row["model_hum"] is not None
             ):
-                pred_h = predict_corrected_hum(
-                    model_hum=target_row["model_hum"],
-                    target_hour=target_dt.hour,
-                    lead_hours=float(h),
-                    profile=profile,
-                    current_hum_residual=cur_h_res,
-                    wind_dir_deg=target_row.get("model_wind_dir"),
-                )
-                if pred_h is not None:
-                    raw_h_errs.append(target_row["actual_hum"] - target_row["model_hum"])
-                    cor_h_errs.append(target_row["actual_hum"] - pred_h)
+                pred_h = int(round(_clamp(base_h + cur_h_res * decay_factor, 10.0, 100.0)))
+                raw_h_errs.append(target_row["actual_hum"] - target_row["model_hum"])
+                cor_h_errs.append(target_row["actual_hum"] - pred_h)
 
         if not raw_t_errs:
             continue
@@ -760,7 +908,7 @@ def run_walk_forward_backtest(
 
     return {
         "evaluated": True,
-        "method": "嚴格因果滾動回測（14 天指數時間衰減自動換季＋分風向貝葉斯收縮＋短期殘差銜接）",
+        "method": "嚴格因果滾動回測（Open-Meteo＋ECMWF IFS＋AIFS 多模式動態權重集成＋14 日自動換季＋分風向微調）",
         "min_train_hours": min_train_hours,
         "total_paired_hours": n,
         "horizons": list(results_by_h.values()),
@@ -832,14 +980,15 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
         ).fetchone()
     )
 
-    # 3. 讀取歷史配對小時數據 → 擬合微氣候偏差 & 跑嚴格回測
+    # 3. 讀取歷史配對小時數據 → 擬合多模式動態權重集成 & 跑嚴格因果回測
     paired_rows = [
         dict(r)
         for r in conn.execute(
             "SELECT * FROM v_hourly_model_vs_actual ORDER BY hour_ts ASC"
         ).fetchall()
     ]
-    profile = fit_diurnal_bias(paired_rows)
+    ensemble = fit_ensemble_profiles(paired_rows)
+    profile = ensemble["profiles"]["best_match"]
     backtest = run_walk_forward_backtest(paired_rows)
 
     # 4. 校正海平面氣壓並跑 Zambretti 短臨預報
@@ -858,7 +1007,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
     # 5. 太陽輻射驟降偵測
     solar_drop = detect_solar_drop(conn, latest_obs["observed_at"])
 
-    # 6. 產出未來 48 小時小西灣微氣候修正預報
+    # 6. 產出未來 48 小時多模式微氣候集成預報（Open-Meteo + ECMWF IFS + ECMWF AIFS）
     latest_om_issue_row = conn.execute(
         "SELECT MAX(issued_hour) FROM open_meteo_forecasts"
     ).fetchone()
@@ -867,29 +1016,32 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
     cur_hour_dt = latest_dt.replace(minute=0, second=0, microsecond=0)
     cur_hour_iso = cur_hour_dt.isoformat()
 
-    # 取得當下時刻的 Open-Meteo 基準值以計算「此刻實測殘差」（扣除日變化與分風向微氣候偏差）
+    # 計算「此刻實測相對於多模式校正基準的殘差」，用於前 1–6 小時平滑銜接
     cur_t_residual = 0.0
     cur_h_residual = 0.0
     if latest_om_issue:
         om_now_row = conn.execute(
             """
-            SELECT temp_2m, humidity_2m, wind_dir_10m FROM open_meteo_forecasts
+            SELECT temp_2m, humidity_2m, wind_dir_10m,
+                   ecmwf_ifs_temp, ecmwf_ifs_hum,
+                   ecmwf_aifs_temp, ecmwf_aifs_hum
+            FROM open_meteo_forecasts
             WHERE issued_hour = ? AND target_time = ?
             """,
             (latest_om_issue, cur_hour_iso),
         ).fetchone()
         if om_now_row:
-            now_sec = classify_wind_sector(om_now_row["wind_dir_10m"])
-            if om_now_row["temp_2m"] is not None and latest_obs["temp_out"] is not None:
-                cur_t_residual = (latest_obs["temp_out"] - om_now_row["temp_2m"]) - (
-                    profile["hourly_temp_bias"][cur_hour_dt.hour]
-                    + profile["wind_temp_adj"].get(now_sec, 0.0)
-                )
-            if om_now_row["humidity_2m"] is not None and latest_obs["humidity_out"] is not None:
-                cur_h_residual = (latest_obs["humidity_out"] - om_now_row["humidity_2m"]) - (
-                    profile["hourly_hum_bias"][cur_hour_dt.hour]
-                    + profile["wind_hum_adj"].get(now_sec, 0.0)
-                )
+            now_base_t, now_base_h, _, _ = compute_ensemble_base(
+                row=dict(om_now_row),
+                target_hour=cur_hour_dt.hour,
+                wind_dir_deg=om_now_row["wind_dir_10m"],
+                ensemble=ensemble,
+                use_forecast_keys=True,
+            )
+            if now_base_t is not None and latest_obs["temp_out"] is not None:
+                cur_t_residual = latest_obs["temp_out"] - now_base_t
+            if now_base_h is not None and latest_obs["humidity_out"] is not None:
+                cur_h_residual = latest_obs["humidity_out"] - now_base_h
 
     forecast_48h: list[dict[str, Any]] = []
     if latest_om_issue:
@@ -902,29 +1054,38 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
             """,
             (latest_om_issue, cur_hour_iso),
         ).fetchall()
-        for r in future_rows:
+        for r_row in future_rows:
+            r = dict(r_row)
             t_dt = datetime.fromisoformat(r["target_time"])
             lead_h = max(1.0, (t_dt - cur_hour_dt).total_seconds() / 3600.0)
-            cor_temp = (
-                predict_corrected_temp(
-                    model_temp=r["temp_2m"],
-                    target_hour=t_dt.hour,
-                    lead_hours=lead_h,
-                    profile=profile,
-                    current_residual=cur_t_residual,
-                    wind_dir_deg=r["wind_dir_10m"],
-                )
-                if r["temp_2m"] is not None
+            decay = math.exp(-lead_h / 3.5)
+
+            base_t, base_h, per_model_cal_t, spread_c = compute_ensemble_base(
+                row=r,
+                target_hour=t_dt.hour,
+                wind_dir_deg=r.get("wind_dir_10m"),
+                ensemble=ensemble,
+                use_forecast_keys=True,
+            )
+            cor_temp = round(base_t + cur_t_residual * decay, 1) if base_t is not None else None
+            cor_hum = (
+                int(round(_clamp(base_h + cur_h_residual * decay, 10.0, 100.0)))
+                if base_h is not None
                 else None
             )
-            cor_hum = predict_corrected_hum(
-                model_hum=r["humidity_2m"],
-                target_hour=t_dt.hour,
-                lead_hours=lead_h,
-                profile=profile,
-                current_hum_residual=cur_h_residual,
-                wind_dir_deg=r["wind_dir_10m"],
+
+            # 同時保留各模式經本地校正後的參考值，方便圖表切換對比
+            ifs_cal = (
+                round(per_model_cal_t["ecmwf_ifs"] + cur_t_residual * decay, 1)
+                if "ecmwf_ifs" in per_model_cal_t
+                else None
             )
+            aifs_cal = (
+                round(per_model_cal_t["ecmwf_aifs"] + cur_t_residual * decay, 1)
+                if "ecmwf_aifs" in per_model_cal_t
+                else None
+            )
+
             w_label, w_icon = wmo_info(r["weather_code"])
             w_dir = deg_to_compass(r["wind_dir_10m"])
             forecast_48h.append(
@@ -934,6 +1095,11 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
                     "lead_hours": int(round(lead_h)),
                     "model_temp": _round_or_none(r["temp_2m"], 1),
                     "corrected_temp": cor_temp,
+                    "ecmwf_ifs_temp": _round_or_none(r.get("ecmwf_ifs_temp"), 1),
+                    "ecmwf_ifs_cal": ifs_cal,
+                    "ecmwf_aifs_temp": _round_or_none(r.get("ecmwf_aifs_temp"), 1),
+                    "ecmwf_aifs_cal": aifs_cal,
+                    "ensemble_spread_c": spread_c,
                     "temp_adjustment": _round_or_none(
                         cor_temp - r["temp_2m"] if (cor_temp is not None and r["temp_2m"] is not None) else None,
                         2,
@@ -951,6 +1117,36 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
                     "weather_icon": w_icon,
                 }
             )
+
+    # 計算未來 24 小時多模式共識與預報信心指標
+    spreads_24h = [
+        f["ensemble_spread_c"] for f in forecast_48h[:24] if f.get("ensemble_spread_c") is not None
+    ]
+    avg_spread_24h = round(sum(spreads_24h) / len(spreads_24h), 2) if spreads_24h else None
+    max_spread_24h = round(max(spreads_24h), 2) if spreads_24h else None
+    if avg_spread_24h is None:
+        conf_level, conf_label, conf_desc = "medium", "單模式運行", "正累積歐洲模式配對樣本"
+    elif avg_spread_24h < 0.75:
+        conf_level = "high"
+        conf_label = "高 · 歐美與區域模式一致"
+        conf_desc = f"未來 24 小時校正後平均分歧僅 {avg_spread_24h:.2f}°C，預報走向相當穩定"
+    elif avg_spread_24h < 1.45:
+        conf_level = "medium"
+        conf_label = "中 · 各模式略有分歧"
+        conf_desc = f"未來 24 小時平均分歧 {avg_spread_24h:.2f}°C（最大 {max_spread_24h:.1f}°C），轉折時段留意更新"
+    else:
+        conf_level = "low"
+        conf_label = "低 · 模式分歧較大"
+        conf_desc = f"未來 24 小時平均分歧達 {avg_spread_24h:.2f}°C，冷鋒或天氣轉變時間存在變數"
+
+    ensemble_summary = {
+        "active_models": ensemble["active_models"],
+        "avg_spread_24h_c": avg_spread_24h,
+        "max_spread_24h_c": max_spread_24h,
+        "confidence_level": conf_level,
+        "confidence_label": conf_label,
+        "confidence_desc": conf_desc,
+    }
 
     # 7. 讀取香港天文台分區對比、警告、本港預報與九天預報
     nearby_places = ["筲箕灣", "將軍澳", "香港天文台", "跑馬地", "赤柱"]
@@ -1142,6 +1338,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
         },
         "history_24h": history_24h,
         "forecast_48h": forecast_48h,
+        "ensemble": ensemble_summary,
         "microclimate_profile": {
             "sample_hours": profile["sample_hours"],
             "window_hours_used": profile["window_hours_used"],
@@ -1196,6 +1393,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.print_summary:
         cur = data["current"]
         nc = data["nowcast"]
+        ens = data.get("ensemble", {})
         print(f"\n=== 小西灣實況 ({cur['observed_at']}) ===")
         print(
             f"氣溫 {cur['temp_out']}°C | 濕度 {cur['humidity_out']}% | 露點 {cur['dew_point']}°C ({cur['moisture_label']}) | "
@@ -1206,15 +1404,26 @@ def main(argv: list[str] | None = None) -> int:
         for tip in nc["rain_risk"]["tips"]:
             print(f"  {tip}")
 
-        print("\n=== 未來 6 小時微氣候修正預報 ===")
+        if ens:
+            w_str = " | ".join(
+                f"{m['short_label']} {m['weight_pct']}% (cal MAE {m['cal_temp_mae_c']}°C)"
+                for m in ens.get("active_models", [])
+            )
+            print(f"\n=== 多模式動態集成與預報信心 ===")
+            print(f"權重分配：{w_str}")
+            print(f"預報信心：{ens.get('confidence_label')}（{ens.get('confidence_desc')}）")
+
+        print("\n=== 未來 6 小時多模式微氣候集成預報 ===")
         for f in data["forecast_48h"][:6]:
+            ifs_s = f"IFS={f['ecmwf_ifs_cal']}°C" if f.get("ecmwf_ifs_cal") is not None else ""
+            aifs_s = f"AIFS={f['ecmwf_aifs_cal']}°C" if f.get("ecmwf_aifs_cal") is not None else ""
             print(
                 f"  +{f['lead_hours']:2d}h ({f['hour_label']}) | "
-                f"原模型 {f['model_temp']:4.1f}°C -> 小西灣修正 {f['corrected_temp']:4.1f}°C ({f['temp_adjustment']:+.1f}°C) | "
+                f"集成修正 {f['corrected_temp']:4.1f}°C (原BM {f['model_temp']:4.1f}°C {ifs_s} {aifs_s}) | "
                 f"濕度 {f['corrected_hum']}% | 降雨機率 {int(f['precip_prob'] or 0):2d}% | {f['weather_icon']} {f['weather_label']}"
             )
 
-        print("\n=== 嚴格因果滾動回測（Raw Open-Meteo vs. 小西灣修正版） ===")
+        print("\n=== 嚴格因果滾動回測（Raw Open-Meteo vs. 多模式小西灣集成版） ===")
         bt = data["backtest"]
         if bt.get("evaluated"):
             for h in bt["horizons"]:

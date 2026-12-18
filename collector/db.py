@@ -151,6 +151,12 @@ CREATE TABLE IF NOT EXISTS open_meteo_forecasts (
     wind_gusts_10m  REAL,
     shortwave_rad   REAL,
     uv_index        REAL,
+    ecmwf_ifs_temp  REAL,
+    ecmwf_ifs_hum   REAL,
+    ecmwf_ifs_rain  REAL,
+    ecmwf_aifs_temp REAL,
+    ecmwf_aifs_hum  REAL,
+    ecmwf_aifs_rain REAL,
     source          TEXT NOT NULL,       -- open_meteo_backfill / open_meteo_forecast
     fetched_at      TEXT NOT NULL,
     PRIMARY KEY (issued_hour, target_time)
@@ -230,7 +236,21 @@ CREATE TABLE IF NOT EXISTS observations_hourly (
     archived_at      TEXT NOT NULL
 );
 
--- Aligned hourly view comparing Siu Sai Wan actual observations (1-min + archived hourly) vs Open-Meteo model
+-- Operational audit log for monitoring collection health
+CREATE TABLE IF NOT EXISTS fetch_logs (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    fetched_at   TEXT NOT NULL,
+    source       TEXT NOT NULL,
+    status       TEXT NOT NULL,          -- ok / error
+    rows_parsed  INTEGER NOT NULL DEFAULT 0,
+    rows_changed INTEGER NOT NULL DEFAULT 0,
+    duration_ms  INTEGER NOT NULL DEFAULT 0,
+    error_msg    TEXT
+);
+"""
+
+VIEW_SQL = """
+-- Aligned hourly view comparing Siu Sai Wan actual observations vs best_match, ECMWF IFS & ECMWF AIFS
 DROP VIEW IF EXISTS v_hourly_model_vs_actual;
 CREATE VIEW v_hourly_model_vs_actual AS
 WITH live_hourly AS (
@@ -287,6 +307,25 @@ best_model AS (
                 issued_hour DESC
         ) AS rn
     FROM open_meteo_forecasts
+),
+best_ecmwf AS (
+    SELECT
+        target_time,
+        ecmwf_ifs_temp,
+        ecmwf_ifs_hum,
+        ecmwf_ifs_rain,
+        ecmwf_aifs_temp,
+        ecmwf_aifs_hum,
+        ecmwf_aifs_rain,
+        ROW_NUMBER() OVER (
+            PARTITION BY target_time
+            ORDER BY
+                CASE WHEN lead_hours >= 1 THEN 0 ELSE 1 END,
+                ABS(lead_hours) ASC,
+                issued_hour DESC
+        ) AS rn
+    FROM open_meteo_forecasts
+    WHERE ecmwf_ifs_temp IS NOT NULL OR ecmwf_aifs_temp IS NOT NULL
 )
 SELECT
     a.hour_ts,
@@ -311,31 +350,50 @@ SELECT
     m.cloud_cover,
     m.weather_code,
     m.issued_hour AS model_issued_hour,
-    m.lead_hours AS model_lead_hours
+    m.lead_hours AS model_lead_hours,
+    e.ecmwf_ifs_temp,
+    e.ecmwf_ifs_hum,
+    e.ecmwf_ifs_rain,
+    e.ecmwf_aifs_temp,
+    e.ecmwf_aifs_hum,
+    e.ecmwf_aifs_rain
 FROM actual_hourly a
 LEFT JOIN best_model m
-    ON a.hour_ts = m.target_time AND m.rn = 1;
-
--- Operational audit log for monitoring collection health
-CREATE TABLE IF NOT EXISTS fetch_logs (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    fetched_at   TEXT NOT NULL,
-    source       TEXT NOT NULL,
-    status       TEXT NOT NULL,          -- ok / error
-    rows_parsed  INTEGER NOT NULL DEFAULT 0,
-    rows_changed INTEGER NOT NULL DEFAULT 0,
-    duration_ms  INTEGER NOT NULL DEFAULT 0,
-    error_msg    TEXT
-);
+    ON a.hour_ts = m.target_time AND m.rn = 1
+LEFT JOIN best_ecmwf e
+    ON a.hour_ts = e.target_time AND e.rn = 1;
 """
+
+OPEN_METEO_EXTRA_COLUMNS: list[tuple[str, str]] = [
+    ("ecmwf_ifs_temp", "REAL"),
+    ("ecmwf_ifs_hum", "REAL"),
+    ("ecmwf_ifs_rain", "REAL"),
+    ("ecmwf_aifs_temp", "REAL"),
+    ("ecmwf_aifs_hum", "REAL"),
+    ("ecmwf_aifs_rain", "REAL"),
+]
+
+
+def _ensure_columns(
+    conn: sqlite3.Connection, table: str, columns: list[tuple[str, str]]
+) -> None:
+    """Idempotently add missing columns to an existing SQLite table."""
+    existing = {
+        row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()
+    }
+    for col_name, col_type in columns:
+        if col_name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_type}")
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
-    """Open SQLite database and ensure schema exists."""
+    """Open SQLite database, run idempotent migrations, and ensure views exist."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA_SQL)
+    _ensure_columns(conn, "open_meteo_forecasts", OPEN_METEO_EXTRA_COLUMNS)
+    conn.executescript(VIEW_SQL)
     return conn
 
 
@@ -574,37 +632,51 @@ def upsert_open_meteo_forecasts(
         issued_hour, target_time, lead_hours, temp_2m, humidity_2m,
         dew_point_2m, apparent_temp, precip_prob, precipitation, rain,
         weather_code, pressure_msl, cloud_cover, wind_speed_10m, wind_dir_10m,
-        wind_gusts_10m, shortwave_rad, uv_index, source, fetched_at
+        wind_gusts_10m, shortwave_rad, uv_index,
+        ecmwf_ifs_temp, ecmwf_ifs_hum, ecmwf_ifs_rain,
+        ecmwf_aifs_temp, ecmwf_aifs_hum, ecmwf_aifs_rain,
+        source, fetched_at
     ) VALUES (
         :issued_hour, :target_time, :lead_hours, :temp_2m, :humidity_2m,
         :dew_point_2m, :apparent_temp, :precip_prob, :precipitation, :rain,
         :weather_code, :pressure_msl, :cloud_cover, :wind_speed_10m, :wind_dir_10m,
-        :wind_gusts_10m, :shortwave_rad, :uv_index, :source, :fetched_at
+        :wind_gusts_10m, :shortwave_rad, :uv_index,
+        :ecmwf_ifs_temp, :ecmwf_ifs_hum, :ecmwf_ifs_rain,
+        :ecmwf_aifs_temp, :ecmwf_aifs_hum, :ecmwf_aifs_rain,
+        :source, :fetched_at
     )
     ON CONFLICT(issued_hour, target_time) DO UPDATE SET
-        lead_hours     = excluded.lead_hours,
-        temp_2m        = excluded.temp_2m,
-        humidity_2m    = excluded.humidity_2m,
-        dew_point_2m   = excluded.dew_point_2m,
-        apparent_temp  = excluded.apparent_temp,
-        precip_prob    = excluded.precip_prob,
-        precipitation  = excluded.precipitation,
-        rain           = excluded.rain,
-        weather_code   = excluded.weather_code,
-        pressure_msl   = excluded.pressure_msl,
-        cloud_cover    = excluded.cloud_cover,
-        wind_speed_10m = excluded.wind_speed_10m,
-        wind_dir_10m   = excluded.wind_dir_10m,
-        wind_gusts_10m = excluded.wind_gusts_10m,
-        shortwave_rad  = excluded.shortwave_rad,
-        uv_index       = excluded.uv_index,
-        source         = excluded.source,
-        fetched_at     = excluded.fetched_at
+        lead_hours      = excluded.lead_hours,
+        temp_2m         = excluded.temp_2m,
+        humidity_2m     = excluded.humidity_2m,
+        dew_point_2m    = excluded.dew_point_2m,
+        apparent_temp   = excluded.apparent_temp,
+        precip_prob     = excluded.precip_prob,
+        precipitation   = excluded.precipitation,
+        rain            = excluded.rain,
+        weather_code    = excluded.weather_code,
+        pressure_msl    = excluded.pressure_msl,
+        cloud_cover     = excluded.cloud_cover,
+        wind_speed_10m  = excluded.wind_speed_10m,
+        wind_dir_10m    = excluded.wind_dir_10m,
+        wind_gusts_10m  = excluded.wind_gusts_10m,
+        shortwave_rad   = excluded.shortwave_rad,
+        uv_index        = excluded.uv_index,
+        ecmwf_ifs_temp  = COALESCE(excluded.ecmwf_ifs_temp, open_meteo_forecasts.ecmwf_ifs_temp),
+        ecmwf_ifs_hum   = COALESCE(excluded.ecmwf_ifs_hum, open_meteo_forecasts.ecmwf_ifs_hum),
+        ecmwf_ifs_rain  = COALESCE(excluded.ecmwf_ifs_rain, open_meteo_forecasts.ecmwf_ifs_rain),
+        ecmwf_aifs_temp = COALESCE(excluded.ecmwf_aifs_temp, open_meteo_forecasts.ecmwf_aifs_temp),
+        ecmwf_aifs_hum  = COALESCE(excluded.ecmwf_aifs_hum, open_meteo_forecasts.ecmwf_aifs_hum),
+        ecmwf_aifs_rain = COALESCE(excluded.ecmwf_aifs_rain, open_meteo_forecasts.ecmwf_aifs_rain),
+        source          = excluded.source,
+        fetched_at      = excluded.fetched_at
     WHERE
         open_meteo_forecasts.temp_2m IS NOT excluded.temp_2m OR
         open_meteo_forecasts.rain IS NOT excluded.rain OR
         open_meteo_forecasts.precip_prob IS NOT excluded.precip_prob OR
-        open_meteo_forecasts.pressure_msl IS NOT excluded.pressure_msl
+        open_meteo_forecasts.pressure_msl IS NOT excluded.pressure_msl OR
+        open_meteo_forecasts.ecmwf_ifs_temp IS NOT excluded.ecmwf_ifs_temp OR
+        open_meteo_forecasts.ecmwf_aifs_temp IS NOT excluded.ecmwf_aifs_temp
     """
     with conn:
         conn.executemany(sql, rows_list)

@@ -46,6 +46,12 @@ OPEN_METEO_HOURLY_VARS = [
     "uv_index",
 ]
 
+OPEN_METEO_MODELS = [
+    "best_match",
+    "ecmwf_ifs025",
+    "ecmwf_aifs025_single",
+]
+
 logger = logging.getLogger("collector.external")
 
 
@@ -54,6 +60,7 @@ def build_open_meteo_url(past_days: int = 0, forecast_days: int = 3) -> str:
         {
             "latitude": SIU_SAI_WAN_LAT,
             "longitude": SIU_SAI_WAN_LON,
+            "models": ",".join(OPEN_METEO_MODELS),
             "hourly": ",".join(OPEN_METEO_HOURLY_VARS),
             "timezone": "Asia/Hong_Kong",
             "past_days": past_days,
@@ -100,7 +107,7 @@ def parse_open_meteo_forecast(
     fetched_at: str,
     issued_dt: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Convert Open-Meteo hourly JSON payload into rows keyed by (issued_hour, target_time)."""
+    """Convert multi-model Open-Meteo hourly JSON payload into rows keyed by (issued_hour, target_time)."""
     hourly = payload.get("hourly") or {}
     times: list[str] = hourly.get("time") or []
     if not times:
@@ -111,7 +118,11 @@ def parse_open_meteo_forecast(
     issued_hour_dt = issued_dt.replace(minute=0, second=0, microsecond=0)
     issued_hour = issued_hour_dt.isoformat()
 
-    def col(key: str) -> list[Any]:
+    def col(key: str, model_suffix: str | None = "best_match") -> list[Any]:
+        if model_suffix:
+            suffixed = hourly.get(f"{key}_{model_suffix}")
+            if isinstance(suffixed, list):
+                return suffixed
         vals = hourly.get(key)
         return vals if isinstance(vals, list) else [None] * len(times)
 
@@ -130,6 +141,13 @@ def parse_open_meteo_forecast(
     wgst = col("wind_gusts_10m")
     srad = col("shortwave_radiation")
     uv = col("uv_index")
+
+    ifs_temp = col("temperature_2m", "ecmwf_ifs025")
+    ifs_hum = col("relative_humidity_2m", "ecmwf_ifs025")
+    ifs_rain = col("rain", "ecmwf_ifs025")
+    aifs_temp = col("temperature_2m", "ecmwf_aifs025_single")
+    aifs_hum = col("relative_humidity_2m", "ecmwf_aifs025_single")
+    aifs_rain = col("rain", "ecmwf_aifs025_single")
 
     rows: list[dict[str, Any]] = []
     for i, raw_t in enumerate(times):
@@ -156,6 +174,12 @@ def parse_open_meteo_forecast(
                 "wind_gusts_10m": wgst[i],
                 "shortwave_rad": srad[i],
                 "uv_index": uv[i],
+                "ecmwf_ifs_temp": ifs_temp[i],
+                "ecmwf_ifs_hum": ifs_hum[i],
+                "ecmwf_ifs_rain": ifs_rain[i],
+                "ecmwf_aifs_temp": aifs_temp[i],
+                "ecmwf_aifs_hum": aifs_hum[i],
+                "ecmwf_aifs_rain": aifs_rain[i],
                 "source": source,
                 "fetched_at": fetched_at,
             }
