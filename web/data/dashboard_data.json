@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-18T23:12:04+08:00",
+  "generated_at": "2026-12-18T23:45:21+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 15789,
+    "observations_1min_count": 15823,
     "paired_hours_count": 264
   },
   "current": {
-    "observed_at": "2026-12-18T23:09:00+08:00",
-    "temp_out": 19.9,
-    "heat_index": 21.0,
-    "wind_chill": 19.9,
+    "observed_at": "2026-12-18T23:43:00+08:00",
+    "temp_out": 19.8,
+    "heat_index": 20.8,
+    "wind_chill": 19.8,
     "humidity_out": 92,
-    "dew_point": 18.6,
+    "dew_point": 18.5,
     "dew_point_spread": 1.3,
     "moisture_label": "極潮濕／易起霧",
-    "barometer_raw": 1021.3,
-    "barometer_msl": 1020.2,
-    "barometer_delta_3h": 0.9,
-    "wind_dir": "ESE",
-    "wind_dir_zh": "東偏東南風",
-    "wind_dir_deg": 112.5,
-    "wind_speed": 3.2,
-    "wind_gust": 4.8,
+    "barometer_raw": 1021.1,
+    "barometer_msl": 1020.0,
+    "barometer_delta_3h": 0.3,
+    "wind_dir": "ENE",
+    "wind_dir_zh": "東偏東北風",
+    "wind_dir_deg": 67.5,
+    "wind_speed": 1.6,
+    "wind_gust": 3.2,
     "wind_speed_10m": 1.6,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
@@ -41,14 +41,14 @@
   },
   "nowcast": {
     "zambretti": {
-      "z_score": 6,
-      "pressure_msl_calibrated": 1020.2,
-      "summary": "大致良好，稍後轉陰",
+      "z_score": 2,
+      "pressure_msl_calibrated": 1020.0,
+      "summary": "大致天晴，天色良好",
       "trend": {
-        "code": "rising",
-        "label": "緩慢上升",
-        "arrow": "↗",
-        "delta_3h": 0.9
+        "code": "steady",
+        "label": "平穩",
+        "arrow": "→",
+        "delta_3h": 0.3
       }
     },
     "solar_drop": {
@@ -82,31 +82,31 @@
         "place": "筲箕灣",
         "temp": 20.0,
         "recorded_at": "2026-12-18T23:00:00+08:00",
-        "siusaiwan_diff": -0.1
+        "siusaiwan_diff": -0.2
       },
       {
         "place": "將軍澳",
         "temp": 19.0,
         "recorded_at": "2026-12-18T23:00:00+08:00",
-        "siusaiwan_diff": 0.9
+        "siusaiwan_diff": 0.8
       },
       {
         "place": "香港天文台",
         "temp": 21.0,
         "recorded_at": "2026-12-18T23:00:00+08:00",
-        "siusaiwan_diff": -1.1
+        "siusaiwan_diff": -1.2
       },
       {
         "place": "跑馬地",
         "temp": 21.0,
         "recorded_at": "2026-12-18T23:00:00+08:00",
-        "siusaiwan_diff": -1.1
+        "siusaiwan_diff": -1.2
       },
       {
         "place": "赤柱",
         "temp": 21.0,
         "recorded_at": "2026-12-18T23:00:00+08:00",
-        "siusaiwan_diff": -1.1
+        "siusaiwan_diff": -1.2
       }
     ],
     "eastern_district_rain_1h_mm": 0.0,
@@ -120,10 +120,10 @@
     "warnings": [],
     "warnsum": {},
     "local_forecast": {
-      "update_time": "2026-12-18T22:45:00+08:00",
-      "period": "本港地區今晚及明日天氣預測",
-      "general_situation": "一道雲雨帶正覆蓋廣東沿岸。此外，一道冷鋒已在廣東內陸形成並逐漸向南移動，預料會在明日橫過沿岸地區。",
-      "desc": "多雲，有幾陣雨。吹和緩東北風。明日初時氣溫約21度，日間北風增強，雨勢漸轉頻密，氣溫顯著下降，明晚市區最低約13度，多處地區寒冷，氣溫再低兩三度。",
+      "update_time": "2026-12-18T23:15:00+08:00",
+      "period": "本港地區(十二月十九日，星期六)天氣預測",
+      "general_situation": "一道雲雨帶今日覆蓋廣東沿岸。本港今日多雲，有幾陣雨。早上部分地區雨勢較為頻密，港島東部及西貢區錄得超過10毫米雨量。而一道冷鋒在今日下午於廣東內陸形成並逐漸向南移動，預料會在明日橫過沿岸地區，該區有雨，日間氣溫顯著下降。隨後的強烈冬季季候風會在下週初為華南帶來大致晴朗及乾燥的天氣，該區早晚寒冷，內陸地區嚴寒。",
+      "desc": "多雲，有幾陣雨。吹和緩偏北風。初時氣溫約21度，日間風勢增強，雨勢漸轉頻密，氣溫顯著下降，晚上市區最低約13度，多處地區寒冷，氣溫再低兩三度。",
       "outlook": "星期日及星期一漸轉天晴乾燥，早晚寒冷，市區最低氣溫在10、11度左右，高地及新界部分地區嚴寒。冬至早上仍然相當清涼，隨後一兩日日間氣溫略為回升，聖誕節假期早晚天氣清涼。"
     },
     "nine_day_forecast": [
@@ -136,7 +136,7 @@
         "rh_max": 95.0,
         "psr": "中",
         "icon": 92,
-        "wind": "東北風4級，日間轉北風4至5級，離岸及高地間中6級。",
+        "wind": "北風4級，日間5級，離岸及高地間中6級。",
         "weather": "多雲，有幾陣雨。日間氣溫顯著下降，雨勢漸轉頻密。"
       },
       {
@@ -494,12 +494,12 @@
     {
       "time": "2026-12-18T23:00:00+08:00",
       "hour_label": "12/18 23:00",
-      "actual_temp": 19.95,
+      "actual_temp": 19.88,
       "model_temp": 16.7,
       "actual_hum": 92.0,
-      "actual_barometer": 1021.33,
+      "actual_barometer": 1021.2,
       "actual_rain": 0.0,
-      "actual_wind_speed": 0.8,
+      "actual_wind_speed": 0.91,
       "actual_solar_rad": 0.0
     }
   ],
@@ -509,13 +509,13 @@
       "hour_label": "12/19 00:00",
       "lead_hours": 1,
       "model_temp": 16.1,
-      "corrected_temp": 19.2,
+      "corrected_temp": 19.1,
       "ecmwf_ifs_temp": 14.6,
-      "ecmwf_ifs_cal": 18.1,
+      "ecmwf_ifs_cal": 18.0,
       "ecmwf_aifs_temp": 17.6,
-      "ecmwf_aifs_cal": 20.6,
+      "ecmwf_aifs_cal": 20.5,
       "ensemble_spread_c": 2.5,
-      "temp_adjustment": 3.1,
+      "temp_adjustment": 3.0,
       "model_hum": 84.0,
       "corrected_hum": 92,
       "precip_prob": 19.0,
@@ -535,7 +535,7 @@
       "model_temp": 16.0,
       "corrected_temp": 18.7,
       "ecmwf_ifs_temp": 14.4,
-      "ecmwf_ifs_cal": 17.7,
+      "ecmwf_ifs_cal": 17.6,
       "ecmwf_aifs_temp": 17.2,
       "ecmwf_aifs_cal": 20.1,
       "ensemble_spread_c": 2.46,
@@ -557,13 +557,13 @@
       "hour_label": "12/19 02:00",
       "lead_hours": 3,
       "model_temp": 15.9,
-      "corrected_temp": 18.5,
+      "corrected_temp": 18.4,
       "ecmwf_ifs_temp": 14.2,
       "ecmwf_ifs_cal": 17.4,
       "ecmwf_aifs_temp": 16.8,
       "ecmwf_aifs_cal": 19.7,
       "ensemble_spread_c": 2.3,
-      "temp_adjustment": 2.6,
+      "temp_adjustment": 2.5,
       "model_hum": 81.0,
       "corrected_hum": 90,
       "precip_prob": 20.0,
@@ -607,9 +607,9 @@
       "model_temp": 15.5,
       "corrected_temp": 18.2,
       "ecmwf_ifs_temp": 13.9,
-      "ecmwf_ifs_cal": 17.4,
+      "ecmwf_ifs_cal": 17.3,
       "ecmwf_aifs_temp": 16.2,
-      "ecmwf_aifs_cal": 19.3,
+      "ecmwf_aifs_cal": 19.2,
       "ensemble_spread_c": 1.88,
       "temp_adjustment": 2.7,
       "model_hum": 80.0,
@@ -631,7 +631,7 @@
       "model_temp": 15.2,
       "corrected_temp": 18.0,
       "ecmwf_ifs_temp": 13.7,
-      "ecmwf_ifs_cal": 17.2,
+      "ecmwf_ifs_cal": 17.1,
       "ecmwf_aifs_temp": 15.9,
       "ecmwf_aifs_cal": 19.0,
       "ensemble_spread_c": 1.83,
@@ -703,7 +703,7 @@
       "model_temp": 14.6,
       "corrected_temp": 17.0,
       "ecmwf_ifs_temp": 13.1,
-      "ecmwf_ifs_cal": 15.9,
+      "ecmwf_ifs_cal": 15.8,
       "ecmwf_aifs_temp": 15.2,
       "ecmwf_aifs_cal": 18.3,
       "ensemble_spread_c": 2.41,
@@ -1469,13 +1469,13 @@
       "hour_label": "12/20 16:00",
       "lead_hours": 41,
       "model_temp": 14.0,
-      "corrected_temp": 14.1,
+      "corrected_temp": 14.2,
       "ecmwf_ifs_temp": 13.9,
       "ecmwf_ifs_cal": 14.7,
       "ecmwf_aifs_temp": 12.2,
       "ecmwf_aifs_cal": 13.5,
       "ensemble_spread_c": 1.19,
-      "temp_adjustment": 0.1,
+      "temp_adjustment": 0.2,
       "model_hum": 56.0,
       "corrected_hum": 72,
       "precip_prob": 0.0,
@@ -1672,7 +1672,7 @@
         "id": "ecmwf_aifs",
         "label": "ECMWF AIFS (AI)",
         "short_label": "ECMWF AIFS",
-        "weight_pct": 32.9,
+        "weight_pct": 32.8,
         "cal_temp_mae_c": 0.88,
         "raw_temp_bias_c": 1.7,
         "samples": 264
@@ -1700,7 +1700,7 @@
     "global_temp_bias_c": 1.05,
     "global_hum_bias_pct": 6.2,
     "global_pressure_bias_hpa": 1.13,
-    "current_temp_residual_c": 0.58,
+    "current_temp_residual_c": 0.49,
     "wind_regimes": [
       {
         "sector": "east_coastal",
@@ -1869,7 +1869,7 @@
       {
         "hour": 23,
         "label": "23:00",
-        "temp_bias_c": 1.8,
+        "temp_bias_c": 1.79,
         "hum_bias_pct": 4.1
       }
     ]
@@ -1909,7 +1909,7 @@
         "temp_corrected_mae_c": 0.92,
         "temp_raw_rmse_c": 1.94,
         "temp_corrected_rmse_c": 1.15,
-        "temp_mae_improvement_pct": 40.2,
+        "temp_mae_improvement_pct": 40.3,
         "hum_raw_mae_pct": 7.6,
         "hum_corrected_mae_pct": 4.4
       },
