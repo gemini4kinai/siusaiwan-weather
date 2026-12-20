@@ -1,32 +1,32 @@
 {
-  "generated_at": "2026-12-21T02:10:19+08:00",
+  "generated_at": "2026-12-21T02:52:21+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 18848,
+    "observations_1min_count": 18890,
     "paired_hours_count": 315
   },
   "current": {
-    "observed_at": "2026-12-21T02:08:00+08:00",
+    "observed_at": "2026-12-21T02:50:00+08:00",
     "temp_out": 9.9,
     "heat_index": 9.9,
-    "wind_chill": 9.9,
-    "humidity_out": 80,
-    "dew_point": 6.7,
-    "dew_point_spread": 3.2,
+    "wind_chill": 9.3,
+    "humidity_out": 81,
+    "dew_point": 6.8,
+    "dew_point_spread": 3.1,
     "moisture_label": "適中",
-    "barometer_raw": 1027.2,
-    "barometer_msl": 1026.1,
-    "barometer_delta_3h": -1.0,
-    "wind_dir": "S",
-    "wind_dir_zh": "南風",
-    "wind_dir_deg": 180.0,
-    "wind_speed": 3.2,
-    "wind_gust": 4.8,
-    "wind_speed_10m": 1.6,
+    "barometer_raw": 1026.9,
+    "barometer_msl": 1025.8,
+    "barometer_delta_3h": -1.3,
+    "wind_dir": "ESE",
+    "wind_dir_zh": "東偏東南風",
+    "wind_dir_deg": 112.5,
+    "wind_speed": 6.4,
+    "wind_gust": 11.3,
+    "wind_speed_10m": 3.2,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
@@ -41,14 +41,14 @@
   },
   "nowcast": {
     "zambretti": {
-      "z_score": 9,
-      "pressure_msl_calibrated": 1026.1,
-      "summary": "初時有驟雨，隨後轉好",
+      "z_score": 8,
+      "pressure_msl_calibrated": 1025.8,
+      "summary": "良好，稍後轉為有雨",
       "trend": {
         "code": "falling",
         "label": "緩慢下降",
         "arrow": "↘",
-        "delta_3h": -1.0
+        "delta_3h": -1.3
       }
     },
     "solar_drop": {
@@ -67,7 +67,7 @@
       "intensity_range": "0 mm/hr",
       "intensity_desc": "暫無明顯降雨訊號，適合戶外活動",
       "reasons": [
-        "氣壓正在下降（-1.0 hPa/3h）"
+        "氣壓正在下降（-1.3 hPa/3h）"
       ],
       "tips": [
         "🌤️ 未來數小時降雨風險偏低，適合散步或戶外活動。",
@@ -134,7 +134,7 @@
         "code": "WCOLD",
         "actionCode": "REISSUE",
         "issueTime": "2026-12-19T11:45:00+08:00",
-        "updateTime": "2026-12-20T16:20:00+08:00"
+        "updateTime": "2026-12-21T02:15:00+08:00"
       },
       "WMSGNL": {
         "name": "強烈季候風信號",
@@ -145,7 +145,7 @@
       }
     },
     "local_forecast": {
-      "update_time": "2026-12-21T01:45:00+08:00",
+      "update_time": "2026-12-21T02:45:00+08:00",
       "period": "本港地區今日天氣預測",
       "general_situation": "受強烈冬季季候風影響，廣東沿岸天氣寒冷，天色大致良好。",
       "desc": "早上天氣寒冷，市區最低氣溫約8度，新界嚴寒，而高地氣溫顯著較低，並可能結冰。大致天晴。日間乾燥，最高氣溫約15度。吹和緩至清勁北至東北風，初時離岸及高地吹強風。",
@@ -519,12 +519,12 @@
     {
       "time": "2026-12-21T02:00:00+08:00",
       "hour_label": "12/21 02:00",
-      "actual_temp": 9.93,
+      "actual_temp": 10.0,
       "model_temp": 6.1,
-      "actual_hum": 80.0,
-      "actual_barometer": 1027.28,
+      "actual_hum": 80.4,
+      "actual_barometer": 1027.05,
       "actual_rain": 0.0,
-      "actual_wind_speed": 1.96,
+      "actual_wind_speed": 2.1,
       "actual_solar_rad": 0.0
     }
   ],
@@ -539,10 +539,10 @@
       "ecmwf_ifs_cal": 9.3,
       "ecmwf_aifs_temp": 7.7,
       "ecmwf_aifs_cal": 10.6,
-      "ensemble_spread_c": 2.03,
+      "ensemble_spread_c": 2.04,
       "temp_adjustment": 3.7,
       "model_hum": 70.0,
-      "corrected_hum": 80,
+      "corrected_hum": 81,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 15.9,
@@ -590,7 +590,7 @@
       "ensemble_spread_c": 2.03,
       "temp_adjustment": 3.8,
       "model_hum": 70.0,
-      "corrected_hum": 80,
+      "corrected_hum": 81,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 16.4,
@@ -614,7 +614,7 @@
       "ensemble_spread_c": 1.88,
       "temp_adjustment": 3.9,
       "model_hum": 69.0,
-      "corrected_hum": 79,
+      "corrected_hum": 80,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 15.8,
@@ -758,7 +758,7 @@
       "ensemble_spread_c": 1.06,
       "temp_adjustment": 0.3,
       "model_hum": 50.0,
-      "corrected_hum": 65,
+      "corrected_hum": 66,
       "precip_prob": 0.0,
       "rain": 0.0,
       "wind_speed": 12.9,
@@ -1091,7 +1091,7 @@
       "ecmwf_ifs_cal": 14.6,
       "ecmwf_aifs_temp": 12.3,
       "ecmwf_aifs_cal": 13.8,
-      "ensemble_spread_c": 1.19,
+      "ensemble_spread_c": 1.2,
       "temp_adjustment": 0.6,
       "model_hum": 77.0,
       "corrected_hum": 80,
@@ -1115,7 +1115,7 @@
       "ecmwf_ifs_cal": 14.6,
       "ecmwf_aifs_temp": 12.2,
       "ecmwf_aifs_cal": 13.8,
-      "ensemble_spread_c": 1.04,
+      "ensemble_spread_c": 1.05,
       "temp_adjustment": 0.7,
       "model_hum": 76.0,
       "corrected_hum": 80,
@@ -1643,7 +1643,7 @@
       "ecmwf_ifs_cal": 18.7,
       "ecmwf_aifs_temp": 16.8,
       "ecmwf_aifs_cal": 18.2,
-      "ensemble_spread_c": 0.49,
+      "ensemble_spread_c": 0.48,
       "temp_adjustment": 1.3,
       "model_hum": 86.0,
       "corrected_hum": 87,
@@ -1667,7 +1667,7 @@
       "ecmwf_ifs_cal": 18.3,
       "ecmwf_aifs_temp": 16.8,
       "ecmwf_aifs_cal": 18.3,
-      "ensemble_spread_c": 0.21,
+      "ensemble_spread_c": 0.2,
       "temp_adjustment": 1.3,
       "model_hum": 87.0,
       "corrected_hum": 87,
@@ -1688,7 +1688,7 @@
         "id": "ecmwf_aifs",
         "label": "ECMWF AIFS (AI)",
         "short_label": "ECMWF AIFS",
-        "weight_pct": 37.7,
+        "weight_pct": 37.8,
         "cal_temp_mae_c": 0.84,
         "raw_temp_bias_c": 1.8,
         "samples": 315
@@ -1706,17 +1706,17 @@
         "id": "ecmwf_ifs",
         "label": "ECMWF IFS (物理)",
         "short_label": "ECMWF IFS",
-        "weight_pct": 30.0,
+        "weight_pct": 29.9,
         "cal_temp_mae_c": 0.96,
         "raw_temp_bias_c": 2.07,
         "samples": 315
       }
     ],
-    "avg_spread_24h_c": 1.56,
+    "avg_spread_24h_c": 1.57,
     "max_spread_24h_c": 2.7,
     "confidence_level": "low",
     "confidence_label": "低 · 模式分歧較大",
-    "confidence_desc": "未來 24 小時平均分歧達 1.56°C，冷鋒或天氣轉變時間存在變數"
+    "confidence_desc": "未來 24 小時平均分歧達 1.57°C，冷鋒或天氣轉變時間存在變數"
   },
   "microclimate_profile": {
     "sample_hours": 315,
@@ -1768,13 +1768,13 @@
       {
         "hour": 2,
         "label": "02:00",
-        "temp_bias_c": 2.06,
+        "temp_bias_c": 2.07,
         "hum_bias_pct": 5.4
       },
       {
         "hour": 3,
         "label": "03:00",
-        "temp_bias_c": 1.98,
+        "temp_bias_c": 1.99,
         "hum_bias_pct": 5.2
       },
       {
@@ -1956,7 +1956,7 @@
         "temp_corrected_mae_c": 0.96,
         "temp_raw_rmse_c": 2.23,
         "temp_corrected_rmse_c": 1.17,
-        "temp_mae_improvement_pct": 46.0,
+        "temp_mae_improvement_pct": 45.9,
         "hum_raw_mae_pct": 7.9,
         "hum_corrected_mae_pct": 4.2
       }
