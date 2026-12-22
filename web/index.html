@@ -148,7 +148,7 @@
               <h2 id="main-chart-title">未來 48 小時・小西灣微氣候修正預報</h2>
               <span class="confidence-pill hidden" id="ensemble-confidence-badge" title="依三大數值模式校正後分歧度評估">--</span>
             </div>
-            <p class="card-sub" id="main-chart-sub">藍色實線為小西灣多模式集成修正氣溫，灰色虛線為 Open-Meteo 原始網格模型</p>
+            <p class="card-sub" id="main-chart-sub">藍色實線為小西灣六大模式微氣候修正氣溫，灰色虛線為 Open-Meteo 原始網格模型</p>
           </div>
           <div class="chart-controls-row">
             <button
@@ -156,10 +156,10 @@
               class="ecmwf-toggle-btn"
               id="btn-toggle-ecmwf"
               aria-pressed="false"
-              title="疊加 ECMWF IFS 與 ECMWF AIFS 校正參考曲線（適合進階氣象對照）"
+              title="疊加 ECMWF IFS、ECMWF AIFS 與 ICON 校正參考曲線（適合進階氣象對照）"
             >
               <span class="toggle-dot" aria-hidden="true"></span>
-              顯示 ECMWF 參考線
+              顯示多模式參考線
             </button>
             <div class="tab-group" role="tablist" aria-label="圖表切換">
               <button class="tab-btn active" role="tab" aria-selected="true" data-chart-mode="forecast48" id="tab-forecast48">未來 48 小時</button>
@@ -251,7 +251,7 @@
       <p>
         資料來源：<a href="http://weather.lhymss.edu.hk/weather/Weather_Summary_LHYMSS.htm" target="_blank" rel="noopener">嶺南衡怡紀念中學自動氣象站</a>、
         <a href="https://data.weather.gov.hk/" target="_blank" rel="noopener">香港天文台開放數據</a>、
-        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（含 ECMWF IFS / AIFS，座標 22.2644°N, 114.2498°E）。
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（含 ECMWF IFS/AIFS、ICON、GFS、JMA，座標 22.2644°N, 114.2498°E）。
       </p>
       <p class="footer-note" id="footer-meta">以上微氣候預估僅供學習、研究與生活參考；惡劣天氣請以香港天文台最新公佈為準。</p>
     </footer>

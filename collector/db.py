@@ -157,6 +157,15 @@ CREATE TABLE IF NOT EXISTS open_meteo_forecasts (
     ecmwf_aifs_temp REAL,
     ecmwf_aifs_hum  REAL,
     ecmwf_aifs_rain REAL,
+    jma_temp        REAL,
+    jma_hum         REAL,
+    jma_rain        REAL,
+    gfs_temp        REAL,
+    gfs_hum         REAL,
+    gfs_rain        REAL,
+    icon_temp       REAL,
+    icon_hum        REAL,
+    icon_rain       REAL,
     source          TEXT NOT NULL,       -- open_meteo_backfill / open_meteo_forecast
     fetched_at      TEXT NOT NULL,
     PRIMARY KEY (issued_hour, target_time)
@@ -326,6 +335,28 @@ best_ecmwf AS (
         ) AS rn
     FROM open_meteo_forecasts
     WHERE ecmwf_ifs_temp IS NOT NULL OR ecmwf_aifs_temp IS NOT NULL
+),
+best_extra AS (
+    SELECT
+        target_time,
+        jma_temp,
+        jma_hum,
+        jma_rain,
+        gfs_temp,
+        gfs_hum,
+        gfs_rain,
+        icon_temp,
+        icon_hum,
+        icon_rain,
+        ROW_NUMBER() OVER (
+            PARTITION BY target_time
+            ORDER BY
+                CASE WHEN lead_hours >= 1 THEN 0 ELSE 1 END,
+                ABS(lead_hours) ASC,
+                issued_hour DESC
+        ) AS rn
+    FROM open_meteo_forecasts
+    WHERE jma_temp IS NOT NULL OR gfs_temp IS NOT NULL OR icon_temp IS NOT NULL
 )
 SELECT
     a.hour_ts,
@@ -356,12 +387,23 @@ SELECT
     e.ecmwf_ifs_rain,
     e.ecmwf_aifs_temp,
     e.ecmwf_aifs_hum,
-    e.ecmwf_aifs_rain
+    e.ecmwf_aifs_rain,
+    x.jma_temp,
+    x.jma_hum,
+    x.jma_rain,
+    x.gfs_temp,
+    x.gfs_hum,
+    x.gfs_rain,
+    x.icon_temp,
+    x.icon_hum,
+    x.icon_rain
 FROM actual_hourly a
 LEFT JOIN best_model m
     ON a.hour_ts = m.target_time AND m.rn = 1
 LEFT JOIN best_ecmwf e
-    ON a.hour_ts = e.target_time AND e.rn = 1;
+    ON a.hour_ts = e.target_time AND e.rn = 1
+LEFT JOIN best_extra x
+    ON a.hour_ts = x.target_time AND x.rn = 1;
 """
 
 OPEN_METEO_EXTRA_COLUMNS: list[tuple[str, str]] = [
@@ -371,6 +413,15 @@ OPEN_METEO_EXTRA_COLUMNS: list[tuple[str, str]] = [
     ("ecmwf_aifs_temp", "REAL"),
     ("ecmwf_aifs_hum", "REAL"),
     ("ecmwf_aifs_rain", "REAL"),
+    ("jma_temp", "REAL"),
+    ("jma_hum", "REAL"),
+    ("jma_rain", "REAL"),
+    ("gfs_temp", "REAL"),
+    ("gfs_hum", "REAL"),
+    ("gfs_rain", "REAL"),
+    ("icon_temp", "REAL"),
+    ("icon_hum", "REAL"),
+    ("icon_rain", "REAL"),
 ]
 
 
@@ -635,6 +686,9 @@ def upsert_open_meteo_forecasts(
         wind_gusts_10m, shortwave_rad, uv_index,
         ecmwf_ifs_temp, ecmwf_ifs_hum, ecmwf_ifs_rain,
         ecmwf_aifs_temp, ecmwf_aifs_hum, ecmwf_aifs_rain,
+        jma_temp, jma_hum, jma_rain,
+        gfs_temp, gfs_hum, gfs_rain,
+        icon_temp, icon_hum, icon_rain,
         source, fetched_at
     ) VALUES (
         :issued_hour, :target_time, :lead_hours, :temp_2m, :humidity_2m,
@@ -643,6 +697,9 @@ def upsert_open_meteo_forecasts(
         :wind_gusts_10m, :shortwave_rad, :uv_index,
         :ecmwf_ifs_temp, :ecmwf_ifs_hum, :ecmwf_ifs_rain,
         :ecmwf_aifs_temp, :ecmwf_aifs_hum, :ecmwf_aifs_rain,
+        :jma_temp, :jma_hum, :jma_rain,
+        :gfs_temp, :gfs_hum, :gfs_rain,
+        :icon_temp, :icon_hum, :icon_rain,
         :source, :fetched_at
     )
     ON CONFLICT(issued_hour, target_time) DO UPDATE SET
@@ -668,6 +725,15 @@ def upsert_open_meteo_forecasts(
         ecmwf_aifs_temp = COALESCE(excluded.ecmwf_aifs_temp, open_meteo_forecasts.ecmwf_aifs_temp),
         ecmwf_aifs_hum  = COALESCE(excluded.ecmwf_aifs_hum, open_meteo_forecasts.ecmwf_aifs_hum),
         ecmwf_aifs_rain = COALESCE(excluded.ecmwf_aifs_rain, open_meteo_forecasts.ecmwf_aifs_rain),
+        jma_temp        = COALESCE(excluded.jma_temp, open_meteo_forecasts.jma_temp),
+        jma_hum         = COALESCE(excluded.jma_hum, open_meteo_forecasts.jma_hum),
+        jma_rain        = COALESCE(excluded.jma_rain, open_meteo_forecasts.jma_rain),
+        gfs_temp        = COALESCE(excluded.gfs_temp, open_meteo_forecasts.gfs_temp),
+        gfs_hum         = COALESCE(excluded.gfs_hum, open_meteo_forecasts.gfs_hum),
+        gfs_rain        = COALESCE(excluded.gfs_rain, open_meteo_forecasts.gfs_rain),
+        icon_temp       = COALESCE(excluded.icon_temp, open_meteo_forecasts.icon_temp),
+        icon_hum        = COALESCE(excluded.icon_hum, open_meteo_forecasts.icon_hum),
+        icon_rain       = COALESCE(excluded.icon_rain, open_meteo_forecasts.icon_rain),
         source          = excluded.source,
         fetched_at      = excluded.fetched_at
     WHERE
@@ -676,7 +742,10 @@ def upsert_open_meteo_forecasts(
         open_meteo_forecasts.precip_prob IS NOT excluded.precip_prob OR
         open_meteo_forecasts.pressure_msl IS NOT excluded.pressure_msl OR
         open_meteo_forecasts.ecmwf_ifs_temp IS NOT excluded.ecmwf_ifs_temp OR
-        open_meteo_forecasts.ecmwf_aifs_temp IS NOT excluded.ecmwf_aifs_temp
+        open_meteo_forecasts.ecmwf_aifs_temp IS NOT excluded.ecmwf_aifs_temp OR
+        open_meteo_forecasts.jma_temp IS NOT excluded.jma_temp OR
+        open_meteo_forecasts.gfs_temp IS NOT excluded.gfs_temp OR
+        open_meteo_forecasts.icon_temp IS NOT excluded.icon_temp
     """
     with conn:
         conn.executemany(sql, rows_list)

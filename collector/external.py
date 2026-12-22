@@ -50,6 +50,9 @@ OPEN_METEO_MODELS = [
     "best_match",
     "ecmwf_ifs025",
     "ecmwf_aifs025_single",
+    "jma_seamless",
+    "gfs_seamless",
+    "icon_seamless",
 ]
 
 logger = logging.getLogger("collector.external")
@@ -148,6 +151,15 @@ def parse_open_meteo_forecast(
     aifs_temp = col("temperature_2m", "ecmwf_aifs025_single")
     aifs_hum = col("relative_humidity_2m", "ecmwf_aifs025_single")
     aifs_rain = col("rain", "ecmwf_aifs025_single")
+    jma_temp = col("temperature_2m", "jma_seamless")
+    jma_hum = col("relative_humidity_2m", "jma_seamless")
+    jma_rain = col("rain", "jma_seamless")
+    gfs_temp = col("temperature_2m", "gfs_seamless")
+    gfs_hum = col("relative_humidity_2m", "gfs_seamless")
+    gfs_rain = col("rain", "gfs_seamless")
+    icon_temp = col("temperature_2m", "icon_seamless")
+    icon_hum = col("relative_humidity_2m", "icon_seamless")
+    icon_rain = col("rain", "icon_seamless")
 
     rows: list[dict[str, Any]] = []
     for i, raw_t in enumerate(times):
@@ -180,6 +192,15 @@ def parse_open_meteo_forecast(
                 "ecmwf_aifs_temp": aifs_temp[i],
                 "ecmwf_aifs_hum": aifs_hum[i],
                 "ecmwf_aifs_rain": aifs_rain[i],
+                "jma_temp": jma_temp[i],
+                "jma_hum": jma_hum[i],
+                "jma_rain": jma_rain[i],
+                "gfs_temp": gfs_temp[i],
+                "gfs_hum": gfs_hum[i],
+                "gfs_rain": gfs_rain[i],
+                "icon_temp": icon_temp[i],
+                "icon_hum": icon_hum[i],
+                "icon_rain": icon_rain[i],
                 "source": source,
                 "fetched_at": fetched_at,
             }

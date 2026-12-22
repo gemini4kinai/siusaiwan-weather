@@ -247,15 +247,17 @@
     }
 
     if (mode === "forecast48") {
+      const mCount = Array.isArray(ens.active_models) ? ens.active_models.length : 0;
       $("main-chart-title").textContent = "未來 48 小時・小西灣微氣候修正預報";
       $("main-chart-sub").textContent = hasEnsembleModels
-        ? "藍色實線為小西灣多模式集成修正氣溫（融合 Open-Meteo、ECMWF IFS 與 AIFS），灰色虛線為原始網格模型"
+        ? `藍色實線為小西灣 ${mCount} 大模式微氣候集成氣溫（含海陸斜率校正與即時錨定），灰色虛線為原始網格模型`
         : "藍色實線為小西灣微氣候修正氣溫，灰色虛線為 Open-Meteo 原始網格模型，柱狀為降雨機率";
       const ecmwfLegend =
         showEcmwfLines && hasEcmwfSeries
           ? `
-            <span class="legend-item"><span class="legend-swatch ecmwf-ifs"></span>ECMWF IFS 校正參考 (°C)</span>
-            <span class="legend-item"><span class="legend-swatch ecmwf-aifs"></span>ECMWF AIFS 校正參考 (°C)</span>
+            <span class="legend-item"><span class="legend-swatch ecmwf-ifs"></span>ECMWF IFS (°C)</span>
+            <span class="legend-item"><span class="legend-swatch ecmwf-aifs"></span>ECMWF AIFS (°C)</span>
+            <span class="legend-item"><span class="legend-swatch icon-model"></span>ICON 德國 (°C)</span>
           `
           : "";
       $("main-chart-legend").innerHTML = `
@@ -326,6 +328,7 @@
         if (drawEcmwf) {
           if (p.ecmwf_ifs_cal != null) allT.push(Number(p.ecmwf_ifs_cal));
           if (p.ecmwf_aifs_cal != null) allT.push(Number(p.ecmwf_aifs_cal));
+          if (p.icon_cal != null) allT.push(Number(p.icon_cal));
         }
       });
       yMin = Math.floor(Math.min(...allT) - 1.5);
@@ -351,6 +354,7 @@
       mode === "humbar24" ? linePath(secondaryKey, y2Of) : linePath(secondaryKey, yOf);
     const ecmwfIfsD = drawEcmwf ? linePath("ecmwf_ifs_cal", yOf) : "";
     const ecmwfAifsD = drawEcmwf ? linePath("ecmwf_aifs_cal", yOf) : "";
+    const iconModelD = drawEcmwf ? linePath("icon_cal", yOf) : "";
 
     // 面積填充（主線下方柔藍漸層）
     const areaD = primaryD
@@ -427,8 +431,9 @@
               : `<path d="${secondaryD}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />`
             : ""
         }
-        ${ecmwfIfsD ? `<path d="${ecmwfIfsD}" fill="none" stroke="#EA580C" stroke-width="1.9" stroke-dasharray="5 3" stroke-linecap="round" opacity="0.92" />` : ""}
-        ${ecmwfAifsD ? `<path d="${ecmwfAifsD}" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="2.5 3" stroke-linecap="round" opacity="0.92" />` : ""}
+        ${ecmwfIfsD ? `<path d="${ecmwfIfsD}" fill="none" stroke="#EA580C" stroke-width="1.8" stroke-dasharray="5 3" stroke-linecap="round" opacity="0.90" />` : ""}
+        ${ecmwfAifsD ? `<path d="${ecmwfAifsD}" fill="none" stroke="#059669" stroke-width="1.9" stroke-dasharray="2.5 3" stroke-linecap="round" opacity="0.90" />` : ""}
+        ${iconModelD ? `<path d="${iconModelD}" fill="none" stroke="#D97706" stroke-width="1.8" stroke-dasharray="6 2 2 2" stroke-linecap="round" opacity="0.90" />` : ""}
         ${primaryD ? `<path d="${primaryD}" fill="none" stroke="${primaryColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />` : ""}
         <line id="main-hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + ch}" stroke="#0268B3" stroke-width="1.2" stroke-dasharray="3 3" visibility="hidden" />
         <circle id="main-hover-dot" cx="0" cy="0" r="4.8" fill="#FFFFFF" stroke="${primaryColor}" stroke-width="2.6" visibility="hidden" />
@@ -456,27 +461,32 @@
 
       if (mode === "forecast48") {
         const adj = p.temp_adjustment != null ? `${p.temp_adjustment >= 0 ? "+" : ""}${Number(p.temp_adjustment).toFixed(1)}°C` : "--";
-        const ecmwfLines = [];
-        if (p.ecmwf_ifs_cal != null || p.ecmwf_ifs_temp != null) {
-          ecmwfLines.push(
-            `<div style="color:#FDBA74">ECMWF IFS：<b>${fmtNum(p.ecmwf_ifs_cal, 1)}°C</b> <span style="opacity:0.78">(原值 ${fmtNum(p.ecmwf_ifs_temp, 1)}°C)</span></div>`
-          );
+        const modelLines = [];
+        if (p.icon_cal != null || p.gfs_cal != null) {
+          const parts = [];
+          if (p.icon_cal != null) parts.push(`<span style="color:#FDE68A">ICON <b>${fmtNum(p.icon_cal, 1)}°</b></span>`);
+          if (p.gfs_cal != null) parts.push(`<span style="color:#7DD3FC">GFS <b>${fmtNum(p.gfs_cal, 1)}°</b></span>`);
+          if (p.jma_cal != null) parts.push(`<span style="color:#E2E8F0">JMA <b>${fmtNum(p.jma_cal, 1)}°</b></span>`);
+          modelLines.push(`<div>${parts.join(" · ")}</div>`);
         }
-        if (p.ecmwf_aifs_cal != null || p.ecmwf_aifs_temp != null) {
-          ecmwfLines.push(
-            `<div style="color:#6EE7B7">ECMWF AIFS：<b>${fmtNum(p.ecmwf_aifs_cal, 1)}°C</b> <span style="opacity:0.78">(原值 ${fmtNum(p.ecmwf_aifs_temp, 1)}°C)</span></div>`
-          );
+        if (p.ecmwf_ifs_cal != null || p.ecmwf_aifs_cal != null) {
+          const parts = [];
+          if (p.ecmwf_ifs_cal != null) parts.push(`<span style="color:#FDBA74">IFS <b>${fmtNum(p.ecmwf_ifs_cal, 1)}°</b></span>`);
+          if (p.ecmwf_aifs_cal != null) parts.push(`<span style="color:#6EE7B7">AIFS <b>${fmtNum(p.ecmwf_aifs_cal, 1)}°</b></span>`);
+          modelLines.push(`<div>ECMWF：${parts.join(" · ")}</div>`);
         }
-        if (p.ensemble_spread_c != null) {
-          ecmwfLines.push(
-            `<div style="color:#CBD5E1">多模式分歧：${fmtNum(p.ensemble_spread_c, 1)}°C</div>`
+        if (p.ensemble_std_c != null) {
+          modelLines.push(
+            `<div style="color:#CBD5E1">模式分歧：±${fmtNum(p.ensemble_std_c, 2)}°C（全距 ${fmtNum(p.ensemble_spread_c, 1)}°C）</div>`
           );
+        } else if (p.ensemble_spread_c != null) {
+          modelLines.push(`<div style="color:#CBD5E1">多模式分歧：${fmtNum(p.ensemble_spread_c, 1)}°C</div>`);
         }
         tooltip.innerHTML = `
           <strong>${escapeHtml(p.hour_label)} (+${p.lead_hours}h) ${escapeHtml(p.weather_icon || "")} ${escapeHtml(p.weather_label || "")}</strong>
           <div>小西灣修正：<b>${fmtNum(p.corrected_temp, 1)}°C</b>（${adj}）</div>
           <div>Open-Meteo 原值：${fmtNum(p.model_temp, 1)}°C</div>
-          ${ecmwfLines.join("")}
+          ${modelLines.join("")}
           <div>修正濕度：${p.corrected_hum ?? "--"}% · 降雨機率：${fmtNum(p.precip_prob, 0)}%</div>
           <div>風向風速：${escapeHtml(p.wind_dir || "--")} ${fmtNum(p.wind_speed, 1)} km/h</div>
         `;
@@ -638,27 +648,33 @@
           best_match: "#0268B3",
           ecmwf_ifs: "#EA580C",
           ecmwf_aifs: "#059669",
+          icon: "#D97706",
+          gfs: "#0891B2",
+          jma: "#64748B",
         };
         const spreadTxt =
-          ens.avg_spread_24h_c != null
+          ens.avg_std_24h_c != null
+            ? `24h 加權標準差 ±${Number(ens.avg_std_24h_c).toFixed(2)}°C`
+            : ens.avg_spread_24h_c != null
             ? `24h 平均分歧 ${Number(ens.avg_spread_24h_c).toFixed(2)}°C`
             : "";
         weightsBox.innerHTML = `
           <div class="ew-head">
-            <strong>多模式動態權重（依小西灣實測誤差自動分配）</strong>
+            <strong>${models.length} 大模式動態權重（Linear MOS ＋ 反誤差加權）</strong>
             <span class="tabular">${escapeHtml(spreadTxt)}</span>
           </div>
           <div class="ew-chips">
             ${models
               .map((m) => {
                 const dot = dotColors[m.id] || "#64748B";
+                const slopeTxt = m.temp_slope != null ? ` · 斜率 ${Number(m.temp_slope).toFixed(2)}` : "";
                 return `
                   <div class="weight-chip">
                     <div class="wc-top">
                       <span class="wc-name"><span class="wc-dot" style="background:${dot}"></span>${escapeHtml(m.short_label || m.label)}</span>
                       <span class="wc-pct tabular">${fmtNum(m.weight_pct, 1)}%</span>
                     </div>
-                    <span class="wc-mae tabular">校正 MAE ${fmtNum(m.cal_temp_mae_c, 2)}°C</span>
+                    <span class="wc-mae tabular">MAE ${fmtNum(m.cal_temp_mae_c, 2)}°C${escapeHtml(slopeTxt)}</span>
                   </div>
                 `;
               })

@@ -745,6 +745,12 @@ body {
   height: 0;
 }
 
+.legend-swatch.icon-model {
+  background: transparent !important;
+  border-top: 2.2px dashed #d97706;
+  height: 0;
+}
+
 .legend-swatch.bar {
   width: 11px;
   height: 11px;
