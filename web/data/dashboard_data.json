@@ -1,26 +1,26 @@
 {
-  "generated_at": "2026-12-30T00:05:45+08:00",
+  "generated_at": "2026-12-30T00:54:29+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 31682,
+    "observations_1min_count": 31732,
     "paired_hours_count": 529
   },
   "current": {
-    "observed_at": "2026-12-30T00:02:00+08:00",
+    "observed_at": "2026-12-30T00:52:00+08:00",
     "temp_out": 17.7,
-    "heat_index": 18.0,
+    "heat_index": 18.1,
     "wind_chill": 17.7,
     "humidity_out": 86,
     "dew_point": 15.3,
     "dew_point_spread": 2.4,
     "moisture_label": "偏潮濕",
-    "barometer_raw": 1021.4,
-    "barometer_msl": 1020.4,
-    "barometer_delta_3h": -1.2,
+    "barometer_raw": 1020.9,
+    "barometer_msl": 1019.9,
+    "barometer_delta_3h": -1.5,
     "wind_dir": null,
     "wind_dir_zh": "無風",
     "wind_dir_deg": null,
@@ -32,8 +32,8 @@
     "rain_today": 0.0,
     "solar_rad": 0,
     "uv_index": 0.0,
-    "today_high_temp": 17.7,
-    "today_high_temp_time": "00:00",
+    "today_high_temp": 17.8,
+    "today_high_temp_time": "00:37",
     "today_low_temp": 17.7,
     "today_low_temp_time": "00:00",
     "today_high_uv": 0.0,
@@ -62,7 +62,7 @@
   "monthly_records": {
     "month": "2026-12",
     "month_label": "2026 年 12 月",
-    "obs_count": 31682,
+    "obs_count": 31732,
     "min_temp_c": 9.1,
     "min_temp_at": "12/27 07:38",
     "max_temp_c": 26.1,
@@ -78,13 +78,13 @@
   "nowcast": {
     "zambretti": {
       "z_score": 15,
-      "pressure_msl_calibrated": 1020.4,
+      "pressure_msl_calibrated": 1019.9,
       "summary": "天氣反覆，或有陣雨",
       "trend": {
         "code": "falling",
         "label": "緩慢下降",
         "arrow": "↘",
-        "delta_3h": -1.2
+        "delta_3h": -1.5
       }
     },
     "solar_drop": {
@@ -103,7 +103,7 @@
       "intensity_range": "0 mm/hr",
       "intensity_desc": "暫無明顯降雨訊號，適合戶外活動",
       "reasons": [
-        "氣壓正在下降（-1.2 hPa/3h）"
+        "氣壓正在下降（-1.5 hPa/3h）"
       ],
       "tips": [
         "🌤️ 未來數小時六大模式降雨風險偏低，適合散步或戶外活動。",
@@ -156,8 +156,8 @@
     "warnings": [],
     "warnsum": {},
     "local_forecast": {
-      "update_time": "2026-12-30T00:00:00+08:00",
-      "period": "本港地區(十二月三十日，星期三)天氣預測",
+      "update_time": "2026-12-30T00:45:00+08:00",
+      "period": "本港地區天氣預測",
       "general_situation": "影響廣東的冬季季候風昨日逐漸被一股偏東氣流取代。本港昨日部分時間有陽光，天氣乾燥，大部分地區的相對濕度曾降至百分之五十或以下。預料該偏東氣流會在今日繼續影響廣東沿岸，該區氣溫進一步回升。而一道冷鋒會在除夕夜至元旦早上橫過華南沿岸，該區氣溫再度下降。",
       "desc": "大致多雲。早上市區最低氣溫約18度，新界再低兩三度。日間部分時間有陽光，最高氣溫約22度。吹和緩偏東風，初時離岸風勢間中清勁。",
       "outlook": "除夕日間溫暖，稍後轉吹北風，有一兩陣微雨。元旦及週末風勢頗大，氣溫再度下降。星期日早上市區最低氣溫在13度左右，新界寒冷。"
@@ -533,7 +533,7 @@
       "actual_temp": 17.7,
       "model_temp": 16.6,
       "actual_hum": 86.0,
-      "actual_barometer": 1021.43,
+      "actual_barometer": 1021.15,
       "actual_rain": 0.0,
       "actual_wind_speed": 0.0,
       "actual_solar_rad": 0.0
@@ -2496,7 +2496,7 @@
     "half_life_days": 14.0,
     "global_temp_bias_c": 1.39,
     "global_hum_bias_pct": 10.3,
-    "global_pressure_bias_hpa": 1.0,
+    "global_pressure_bias_hpa": 0.99,
     "current_temp_residual_c": -0.7,
     "daytime_cloud_delta_c": 0.99,
     "wind_calibration": {
