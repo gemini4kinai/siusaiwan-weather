@@ -482,13 +482,22 @@
         } else if (p.ensemble_spread_c != null) {
           modelLines.push(`<div style="color:#CBD5E1">多模式分歧：${fmtNum(p.ensemble_spread_c, 1)}°C</div>`);
         }
+        const rainTxt =
+          p.rain_consensus_label
+            ? `${escapeHtml(p.rain_consensus_label)}${p.rain_consensus_mm > 0 ? ` · ${fmtNum(p.rain_consensus_mm, 1)} mm/h` : ""}`
+            : `降雨機率 ${fmtNum(p.precip_prob, 0)}%`;
+        const windRef =
+          p.model_wind_speed != null && p.wind_speed != null && Number(p.model_wind_speed) >= Number(p.wind_speed) + 4
+            ? ` <span style="opacity:0.75">(海面參考 ${fmtNum(p.model_wind_speed, 0)})</span>`
+            : "";
         tooltip.innerHTML = `
           <strong>${escapeHtml(p.hour_label)} (+${p.lead_hours}h) ${escapeHtml(p.weather_icon || "")} ${escapeHtml(p.weather_label || "")}</strong>
           <div>小西灣修正：<b>${fmtNum(p.corrected_temp, 1)}°C</b>（${adj}）</div>
           <div>Open-Meteo 原值：${fmtNum(p.model_temp, 1)}°C</div>
           ${modelLines.join("")}
           <div>修正濕度：${p.corrected_hum ?? "--"}% · 降雨機率：${fmtNum(p.precip_prob, 0)}%</div>
-          <div>風向風速：${escapeHtml(p.wind_dir || "--")} ${fmtNum(p.wind_speed, 1)} km/h</div>
+          <div style="color:#BAE6FD">降雨共識：${rainTxt}</div>
+          <div>小西灣風勢：${escapeHtml(p.wind_dir || "--")} <b>${fmtNum(p.wind_speed, 1)} km/h</b>${p.wind_level ? ` (${escapeHtml(p.wind_level)})` : ""}${windRef}</div>
         `;
       } else if (mode === "history24") {
         const diff = p.actual_temp != null && p.model_temp != null ? p.actual_temp - p.model_temp : null;
@@ -560,8 +569,20 @@
         .map((w) => `${escapeHtml(w.label)} <strong>${w.temp_adj_c >= 0 ? "+" : ""}${Number(w.temp_adj_c).toFixed(2)}°C</strong>`)
         .join("、");
       const windSentence = windParts ? `<br>分風向微調（自動貝葉斯收縮）：${windParts}。` : "";
+      const extras = [];
+      if (mp.daytime_cloud_delta_c != null && Math.abs(Number(mp.daytime_cloud_delta_c)) >= 0.05) {
+        const cd = Number(mp.daytime_cloud_delta_c);
+        extras.push(`日間雲量微調 <strong>${cd >= 0 ? "+" : ""}${cd.toFixed(2)}°C</strong>`);
+      }
+      const wc = mp.wind_calibration || {};
+      if (wc.raw_mae_kmh != null && wc.cal_mae_kmh != null && wc.improvement_pct != null) {
+        extras.push(
+          `小西灣風速校正 MAE <strong>${Number(wc.raw_mae_kmh).toFixed(1)} → ${Number(wc.cal_mae_kmh).toFixed(1)} km/h</strong>（誤差降 ${Number(wc.improvement_pct).toFixed(0)}%）`
+        );
+      }
+      const extraSentence = extras.length ? `<br>${extras.join(" · ")}。` : "";
       $("microclimate-insight").innerHTML =
-        `小西灣沿海高密度市區特徵明顯：清晨 <strong>${maxPt.label}</strong> 實測平均比全球模型暖 <strong>+${maxPt.temp_bias_c.toFixed(1)}°C</strong>；午後 <strong>${minPt.label}</strong> 受海風調節相對偏涼 <strong>${minPt.temp_bias_c.toFixed(1)}°C</strong>，整體濕度平均高出 <strong>+${fmtNum(mp.global_hum_bias_pct, 1)}%</strong>。${windSentence}`;
+        `小西灣沿海高密度市區特徵明顯：清晨 <strong>${maxPt.label}</strong> 實測平均比全球模型暖 <strong>+${maxPt.temp_bias_c.toFixed(1)}°C</strong>；午後 <strong>${minPt.label}</strong> 受海風調節相對偏涼 <strong>${minPt.temp_bias_c.toFixed(1)}°C</strong>，整體濕度平均高出 <strong>+${fmtNum(mp.global_hum_bias_pct, 1)}%</strong>。${windSentence}${extraSentence}`;
     }
 
     const host = $("diurnal-chart-svg");
@@ -827,16 +848,112 @@
       .join("");
   }
 
+  function renderDailySummary(data) {
+    const host = $("daily-summary-strip");
+    if (!host) return;
+    const ds = data.daily_summary;
+    if (!ds) {
+      host.classList.add("hidden");
+      return;
+    }
+    const items = [ds.clothing, ds.humidity, ds.rain_wind].filter(Boolean);
+    if (!items.length) {
+      host.classList.add("hidden");
+      return;
+    }
+    host.innerHTML = items
+      .map(
+        (item) => `
+          <article class="summary-card">
+            <div class="summary-card-head">
+              <span class="summary-card-title">${escapeHtml(item.title || "")}</span>
+              <span class="summary-pill ${escapeHtml(item.tone || "neutral")} tabular">${escapeHtml(item.badge || "--")}</span>
+            </div>
+            <p class="summary-card-desc">${escapeHtml(item.desc || "")}</p>
+          </article>
+        `
+      )
+      .join("");
+    host.classList.remove("hidden");
+  }
+
+  function renderMonthlyRecords(data) {
+    const sec = $("monthly-records-section");
+    const grid = $("monthly-records-grid");
+    if (!sec || !grid) return;
+    const mr = data.monthly_records;
+    if (!mr || !mr.obs_count) {
+      sec.classList.add("hidden");
+      return;
+    }
+    $("monthly-records-title").textContent = `小西灣本月實測紀錄（${mr.month_label || mr.month}）`;
+    $("monthly-obs-tag").textContent = `${Number(mr.obs_count).toLocaleString("en-US")} 筆 1 分鐘實測`;
+
+    const tiles = [
+      {
+        label: "本月最低溫",
+        val: `${fmtNum(mr.min_temp_c, 1)}°C`,
+        cls: "cool",
+        sub: mr.min_temp_at ? `錄得於 ${mr.min_temp_at}` : "—",
+      },
+      {
+        label: "本月最高溫",
+        val: `${fmtNum(mr.max_temp_c, 1)}°C`,
+        cls: "warm",
+        sub: mr.max_temp_at ? `錄得於 ${mr.max_temp_at}` : "—",
+      },
+      {
+        label: "本月平均氣溫",
+        val: `${fmtNum(mr.avg_temp_c, 1)}°C`,
+        cls: "",
+        sub: "全月連續實測平均",
+      },
+      {
+        label: "本月平均濕度",
+        val: `${mr.avg_hum_pct ?? "--"}%`,
+        cls: "",
+        sub: "小西灣海旁相對濕度",
+      },
+      {
+        label: "本月最大陣風",
+        val: `${fmtNum(mr.max_gust_kmh, 1)} km/h`,
+        cls: "",
+        sub: mr.max_gust_at ? `${mr.max_gust_dir || ""} · ${mr.max_gust_at}` : "—",
+      },
+      {
+        label: "本月累積雨量",
+        val: `${fmtNum(mr.total_rain_mm, 1)} mm`,
+        cls: "cool",
+        sub: `有雨日數 ${mr.rainy_days ?? 0} 日`,
+      },
+    ];
+
+    grid.innerHTML = tiles
+      .map(
+        (t) => `
+          <div class="monthly-tile">
+            <span class="mt-label">${escapeHtml(t.label)}</span>
+            <strong class="mt-val ${t.cls} tabular">${escapeHtml(t.val)}</strong>
+            <span class="mt-sub tabular">${escapeHtml(t.sub)}</span>
+          </div>
+        `
+      )
+      .join("");
+    sec.classList.remove("hidden");
+  }
+
   function renderAll(data) {
     globalData = data;
     $("error-banner").classList.add("hidden");
     renderHeaderAndWarnings(data);
     renderHeroAndNowcast(data);
+    renderDailySummary(data);
     renderMainChart(activeChartMode);
     renderHourlyStrip(data);
     renderDiurnalProfile(data);
     renderBacktest(data);
     renderRegionalAndHko(data);
+    renderMonthlyRecords(data);
     $("footer-meta").textContent = `引擎計算時間：${fmtTimeShort(data.generated_at)} HKT · 以上微氣候預估僅供學習與生活參考，惡劣天氣請以香港天文台公佈為準。`;
   }
 
@@ -966,6 +1083,12 @@
       } else {
         refreshData({ silent: false });
       }
+    });
+  }
+
+  if ("serviceWorker" in navigator && !window.__SIU_SAI_WAN_DATA__) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }
 

@@ -1222,6 +1222,125 @@ body {
   color: #1d4ed8;
 }
 
+/* 未來 24 小時街坊生活摘要條 */
+.daily-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 15px 17px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.summary-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary-card-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.summary-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.summary-pill.good {
+  background: var(--emerald-soft);
+  color: #065f46;
+}
+
+.summary-pill.cool {
+  background: var(--blue-soft);
+  color: var(--blue-primary);
+}
+
+.summary-pill.amber {
+  background: var(--amber-soft);
+  color: #92400e;
+}
+
+.summary-pill.high,
+.summary-pill.warm {
+  background: var(--coral-soft);
+  color: #991b1b;
+}
+
+.summary-pill.neutral {
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+
+.summary-card-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* 本月小西灣實測極值紀錄卡 */
+.monthly-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.monthly-tile {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mt-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.mt-val {
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.mt-val.cool {
+  color: var(--blue-primary);
+}
+
+.mt-val.warm {
+  color: #d97706;
+}
+
+.mt-sub {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
 /* 頁尾 */
 .site-footer {
   margin-top: 28px;
@@ -1246,8 +1365,12 @@ body {
 /* 響應式斷點 */
 @media (max-width: 960px) {
   .hero-row,
-  .two-col-row {
+  .two-col-row,
+  .daily-summary-strip {
     grid-template-columns: 1fr;
+  }
+  .monthly-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -1271,7 +1394,8 @@ body {
     flex-direction: column;
     gap: 2px;
   }
-  .hero-metrics {
+  .hero-metrics,
+  .monthly-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .mini-instruments,

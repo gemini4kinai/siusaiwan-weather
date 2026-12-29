@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>小西灣天氣預報站 — 實時微氣候觀測與短臨預報</title>
-  <meta name="description" content="整合嶺南衡怡紀念中學小西灣自動氣象站 1 分鐘實測、香港天文台開放數據及微氣候偏差修正的小西灣專屬天氣預報網站。" />
+  <meta name="description" content="整合嶺南衡怡紀念中學小西灣自動氣象站 1 分鐘實測、香港天文台開放數據及六大模式微氣候修正的小西灣專屬天氣預報網站。" />
+  <meta name="theme-color" content="#0268B3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="小西灣天氣" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -140,6 +147,9 @@
         </article>
       </section>
 
+      <!-- 未來 24 小時一秒生活摘要（穿衣溫差、潮濕防潮、降雨共識與風勢） -->
+      <section class="daily-summary-strip hidden" id="daily-summary-strip" aria-label="未來 24 小時生活摘要"></section>
+
       <!-- 第二列：互動式逐小時預報與歷史走勢圖 -->
       <section class="card chart-section" aria-label="逐小時預報與實測走勢">
         <div class="card-head chart-head">
@@ -244,6 +254,18 @@
           </div>
           <div id="nine-day-list" class="nine-day-list"></div>
         </article>
+      </section>
+
+      <!-- 第五列：本月小西灣測站實測極值紀錄 -->
+      <section class="card monthly-records-card hidden" id="monthly-records-section" aria-label="小西灣本月氣象紀錄">
+        <div class="card-head">
+          <div>
+            <h2 id="monthly-records-title">小西灣本月實測紀錄</h2>
+            <p class="card-sub">統計自嶺南衡怡紀念中學自動氣象站 1 分鐘連續觀測紀錄</p>
+          </div>
+          <span class="subtle-tag tabular" id="monthly-obs-tag">-- 筆實測</span>
+        </div>
+        <div class="monthly-grid" id="monthly-records-grid"></div>
       </section>
     </main>
 

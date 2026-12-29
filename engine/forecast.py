@@ -316,20 +316,40 @@ def compute_rain_risk_and_advice(
         reasons.append("日間太陽輻射急降，厚雲移近")
 
     imm_3h = next_3h_forecasts[:3]
-    max_om_prob = max((f.get("precip_prob") or 0 for f in imm_3h), default=0)
-    max_om_rain = max((f.get("rain") or 0.0 for f in imm_3h), default=0.0)
+    max_om_prob = max(
+        (
+            f.get("rain_consensus_prob")
+            if f.get("rain_consensus_prob") is not None
+            else (f.get("precip_prob") or 0)
+            for f in imm_3h
+        ),
+        default=0,
+    )
+    max_om_rain = max(
+        (
+            f.get("rain_consensus_mm")
+            if f.get("rain_consensus_mm") is not None
+            else (f.get("rain") or 0.0)
+            for f in imm_3h
+        ),
+        default=0.0,
+    )
+    peak_agree = max((f.get("rain_models_agree") or 0 for f in imm_3h), default=0)
+    peak_total = max((f.get("rain_models_total") or 0 for f in imm_3h), default=0)
+    agree_txt = f"（{peak_agree}/{peak_total} 模式同意）" if peak_total >= 2 else ""
+
     if max_om_rain >= 5.0:
         score += 32
-        reasons.append(f"數值預報未來 3 小時料有中雨（最高 {max_om_rain:.1f} mm/hr，機率 {int(max_om_prob)}%）")
-    elif max_om_rain >= 1.0 or max_om_prob >= 65:
+        reasons.append(f"多模式預報未來 3 小時料有中雨（{max_om_rain:.1f} mm/hr{agree_txt}，機率 {int(max_om_prob)}%）")
+    elif max_om_rain >= 1.0 or (max_om_prob >= 65 and (peak_total < 2 or peak_agree >= 2)):
         score += 24
-        reasons.append(f"數值預報未來 3 小時有陣雨機會（機率約 {int(max_om_prob)}%）")
+        reasons.append(f"多模式預報未來 3 小時有陣雨機會{agree_txt}（機率約 {int(max_om_prob)}%）")
     elif max_om_rain >= 0.3 or max_om_prob >= 35:
         score += 14
-        reasons.append(f"未來 3 小時有零星陣雨機會（約 {int(max_om_prob)}%）")
+        reasons.append(f"未來 3 小時有零星陣雨機會{agree_txt}（約 {int(max_om_prob)}%）")
     elif max_om_prob >= 15:
         score += 6
-        reasons.append(f"未來 3 小時降雨機率偏低（約 {int(max_om_prob)}%）")
+        reasons.append(f"未來 3 小時降雨機率偏低{agree_txt}（約 {int(max_om_prob)}%）")
 
     hum = current.get("humidity_out") or 0
     if hum >= 92:
@@ -338,7 +358,7 @@ def compute_rain_risk_and_advice(
 
     score = int(_clamp(score, 0, 100))
 
-    # 計算「預計雨勢級別」（以本地實測、預報雨量與東區 0.7 倍權重取最強合理訊號）
+    # 計算「預計雨勢級別」（以本地實測、6 模式共識雨量與東區 0.7 倍權重取最強合理訊號）
     effective_rain_mm = max(rain_rate, rain_past_1h, max_om_rain, eastern_rain * 0.7)
     if effective_rain_mm >= 15.0:
         intensity_level = "heavy"
@@ -359,7 +379,7 @@ def compute_rain_risk_and_advice(
         intensity_level = "drizzle"
         intensity_label = "微雨／毛毛雨"
         intensity_range = "< 1 mm/hr"
-        intensity_desc = "僅有微濕感或零星雨滴，短途未必需要撐傘，但戶外晾衫宜收回"
+        intensity_desc = "僅有微濕感或零星雨滴，短途未必需要撐傘，路面及空氣較潮濕"
     else:
         intensity_level = "none"
         intensity_label = "大致無雨"
@@ -387,22 +407,24 @@ def compute_rain_risk_and_advice(
     elif intensity_level == "drizzle":
         tips.append("🌦️ 僅有微雨或毛毛雨機會（< 1 mm/hr），短途出門未必需要撐傘，但路面微濕。")
     else:
-        tips.append("🌤️ 未來數小時降雨風險偏低，適合散步或戶外活動。")
+        tips.append("🌤️ 未來數小時六大模式降雨風險偏低，適合散步或戶外活動。")
 
     # 小西灣海旁風大斜雨提醒
     wind_spd = float(current.get("wind_speed") or 0.0)
     wind_gust = float(current.get("wind_gust") or 0.0)
     if intensity_level in ("light", "moderate", "heavy") and (wind_spd >= 15.0 or wind_gust >= 22.0):
         tips.append(f"💨 小西灣海旁現時風勢較大（陣風 {wind_gust:.0f} km/hr），落雨易有斜雨打濕褲腳，建議用穩陣雨傘。")
-    elif wind_spd >= 22.0:
-        tips.append(f"💨 小西灣現時風勢清勁（{wind_spd:.1f} km/hr），海濱一帶留意強陣風。")
+    elif wind_spd >= 22.0 or wind_gust >= 30.0:
+        tips.append(f"💨 小西灣現時風勢較強（陣風 {wind_gust:.0f} km/hr），海濱一帶留意強陣風。")
 
-    # 晾衫／抽濕生活提示
+    # 潮濕／反潮／乾爽生活提示（不提及晾衫）
     dew_spread = current.get("dew_point_spread")
-    if intensity_level != "none":
-        tips.append("👕 隨時有微雨或陣雨且濕度偏高，戶外晾衫建議收回室內。")
-    elif hum >= 88 or (dew_spread is not None and dew_spread <= 1.5):
-        tips.append(f"👕 濕度偏高（{hum}%）且貼近露點，戶外晾衫難乾、屋內易有反潮感，建議開抽濕機。")
+    if hum >= 88 or (dew_spread is not None and dew_spread <= 1.5):
+        tips.append(f"💧 現時相當潮濕（濕度 {hum}%，貼近露點），屋內牆身與地面易有反潮感，建議關窗開抽濕機。")
+    elif hum >= 78 or intensity_level != "none":
+        tips.append(f"💧 空氣偏潮濕（濕度 {hum}%），室內宜保持通風或適時抽濕防潮。")
+    elif hum <= 55:
+        tips.append(f"✨ 空氣乾爽舒適（濕度 {hum}%），留意多補水及滋潤皮膚。")
 
     temp = current.get("temp_out")
     if temp is not None:
@@ -443,6 +465,8 @@ RECENCY_HALF_LIFE_DAYS = 14.0
 WIND_SHRINKAGE_PRIOR_N = 24.0
 # Linear MOS 斜率貝葉斯收縮強度：溫差樣本小時數或變異數偏小時自動退回斜率 1.0 防過擬合
 SLOPE_PRIOR_VAR_SUM = 600.0
+# 日間雲量（09:00–17:00）貝葉斯收縮強度：單位為 (cloud_cover / 100)^2 總和
+CLOUD_PRIOR_VAR_SUM = 6.0
 
 WIND_SECTOR_LABELS: dict[str, str] = {
     "east_coastal": "偏東／東南海洋海風",
@@ -472,8 +496,10 @@ NWP_MODELS: list[dict[str, str]] = [
         "short_label": "Open-Meteo",
         "view_temp": "model_temp",
         "view_hum": "model_hum",
+        "view_rain": "model_rain",
         "fc_temp": "temp_2m",
         "fc_hum": "humidity_2m",
+        "fc_rain": "rain",
     },
     {
         "id": "ecmwf_ifs",
@@ -481,8 +507,10 @@ NWP_MODELS: list[dict[str, str]] = [
         "short_label": "ECMWF IFS",
         "view_temp": "ecmwf_ifs_temp",
         "view_hum": "ecmwf_ifs_hum",
+        "view_rain": "ecmwf_ifs_rain",
         "fc_temp": "ecmwf_ifs_temp",
         "fc_hum": "ecmwf_ifs_hum",
+        "fc_rain": "ecmwf_ifs_rain",
     },
     {
         "id": "ecmwf_aifs",
@@ -490,8 +518,10 @@ NWP_MODELS: list[dict[str, str]] = [
         "short_label": "ECMWF AIFS",
         "view_temp": "ecmwf_aifs_temp",
         "view_hum": "ecmwf_aifs_hum",
+        "view_rain": "ecmwf_aifs_rain",
         "fc_temp": "ecmwf_aifs_temp",
         "fc_hum": "ecmwf_aifs_hum",
+        "fc_rain": "ecmwf_aifs_rain",
     },
     {
         "id": "icon",
@@ -499,8 +529,10 @@ NWP_MODELS: list[dict[str, str]] = [
         "short_label": "ICON",
         "view_temp": "icon_temp",
         "view_hum": "icon_hum",
+        "view_rain": "icon_rain",
         "fc_temp": "icon_temp",
         "fc_hum": "icon_hum",
+        "fc_rain": "icon_rain",
     },
     {
         "id": "gfs",
@@ -508,8 +540,10 @@ NWP_MODELS: list[dict[str, str]] = [
         "short_label": "GFS",
         "view_temp": "gfs_temp",
         "view_hum": "gfs_hum",
+        "view_rain": "gfs_rain",
         "fc_temp": "gfs_temp",
         "fc_hum": "gfs_hum",
+        "fc_rain": "gfs_rain",
     },
     {
         "id": "jma",
@@ -517,8 +551,10 @@ NWP_MODELS: list[dict[str, str]] = [
         "short_label": "JMA",
         "view_temp": "jma_temp",
         "view_hum": "jma_hum",
+        "view_rain": "jma_rain",
         "fc_temp": "jma_temp",
         "fc_hum": "jma_hum",
+        "fc_rain": "jma_rain",
     },
 ]
 
@@ -532,16 +568,16 @@ def fit_diurnal_bias(
     half_life_days: float = RECENCY_HALF_LIFE_DAYS,
     wind_prior_n: float = WIND_SHRINKAGE_PRIOR_N,
     slope_prior_var_sum: float = SLOPE_PRIOR_VAR_SUM,
+    cloud_prior_var_sum: float = CLOUD_PRIOR_VAR_SUM,
 ) -> dict[str, Any]:
     """從歷史對齊小時數據學習單一 NWP 模式在小西灣的微氣候校正參數。
 
     核心自動進化機制：
     1. 指數時間衰減（預設半衰期 14 天）：近期實測權重高於數月前，四季自動適應。
     2. 3 點循環平滑（0.25, 0.50, 0.25）：學習 24 小時日變化微氣候偏差。
-    3. 正則化氣溫斜率回歸（Linear MOS，Empirical-Bayes Ridge 收縮向斜率 1.0）：
-       自動捕捉小西灣海旁在冬季寒潮時的海水保溫緩衝（天氣愈冷、偏暖補償愈顯著），
-       在溫差狹窄或樣本初期自動收縮回斜率 1.0 防過擬合。
-    4. 分風向貝葉斯收縮（Empirical Bayes）：依 3 大風向動態微調殘差。
+    3. 正則化氣溫斜率回歸（Linear MOS，Empirical-Bayes Ridge 收縮向斜率 1.0）。
+    4. 日間雲量微調（09:00–17:00 HKT）：區分晴天海風降溫與陰天市區保溫效應。
+    5. 分風向貝葉斯收縮（Empirical Bayes）：依 3 大風向動態微調殘差。
     """
     valid_t = [
         r for r in paired_rows
@@ -622,7 +658,6 @@ def fit_diurnal_bias(
     }
 
     # 第二趟：扣除日變化曲線後，以正則化 Ridge 回歸學習海陸溫差斜率 delta_slope
-    # （actual - (model + smooth_t[h]) ≈ delta_slope * (model - mean_model_t)）
     resid_mean_num = 0.0
     for r, hh, w in weighted_records:
         resid_mean_num += w * ((float(r["actual_temp"]) - float(r[temp_key])) - smooth_t[hh])
@@ -640,7 +675,30 @@ def fit_diurnal_bias(
     delta_slope = round(_clamp(raw_delta_slope, -0.35, 0.15), 4)
     temp_slope = round(1.0 + delta_slope, 4)
 
-    # 第三趟：扣除日變化與氣溫斜率後，按 3 大風向計算貝葉斯收縮殘差
+    # 第二趟 B：日間雲量微調（09:00–17:00 HKT，晴天海風 vs 陰天保溫）
+    dc_w = dc_sum = dr_sum = 0.0
+    day_cloud_pts: list[tuple[float, float, float]] = []
+    for r, hh, w in weighted_records:
+        if 9 <= hh <= 17 and r.get("cloud_cover") is not None:
+            cf = float(r["cloud_cover"]) / 100.0
+            mt = float(r[temp_key])
+            r_after_slope = (float(r["actual_temp"]) - mt) - smooth_t[hh] - delta_slope * (mt - mean_model_t)
+            dc_w += w
+            dc_sum += w * cf
+            dr_sum += w * r_after_slope
+            day_cloud_pts.append((cf, r_after_slope, w))
+
+    mean_day_cloud = (dc_sum / dc_w) if dc_w > 0 else 0.5
+    mean_day_r = (dr_sum / dc_w) if dc_w > 0 else 0.0
+    cov_c_r = var_c = 0.0
+    for cf, rr, w in day_cloud_pts:
+        dcf = cf - mean_day_cloud
+        cov_c_r += w * dcf * (rr - mean_day_r)
+        var_c += w * dcf * dcf
+    raw_cloud_delta = cov_c_r / (var_c + cloud_prior_var_sum) if var_c > 0 else 0.0
+    cloud_delta = round(_clamp(raw_cloud_delta, -2.0, 2.0), 3)
+
+    # 第三趟：扣除日變化、氣溫斜率與日間雲量後，按 3 大風向計算貝葉斯收縮殘差
     sec_t_sum: dict[str, float] = defaultdict(float)
     sec_t_w: dict[str, float] = defaultdict(float)
     sec_h_sum: dict[str, float] = defaultdict(float)
@@ -652,7 +710,12 @@ def fit_diurnal_bias(
         sec_cnt[sec] += 1
         mt = float(r[temp_key])
         slope_adj = delta_slope * (mt - mean_model_t)
-        t_resid = (float(r["actual_temp"]) - mt) - smooth_t[hh] - slope_adj
+        cloud_adj = (
+            cloud_delta * (float(r["cloud_cover"]) / 100.0 - mean_day_cloud)
+            if (9 <= hh <= 17 and r.get("cloud_cover") is not None)
+            else 0.0
+        )
+        t_resid = (float(r["actual_temp"]) - mt) - smooth_t[hh] - slope_adj - cloud_adj
         sec_t_sum[sec] += w * t_resid
         sec_t_w[sec] += w
         if r.get(hum_key) is not None and r.get("actual_hum") is not None:
@@ -682,16 +745,22 @@ def fit_diurnal_bias(
                 }
             )
 
-    # 第四趟：計算該模式經完整 Linear MOS（日變化＋斜率＋分風向）校正後的近期加權殘差 MAE
+    # 第四趟：計算該模式經完整 Linear MOS（日變化＋斜率＋雲量＋分風向）校正後的近期加權殘差 MAE
     cal_abs_t = cal_w_t = 0.0
     cal_abs_h = cal_w_h = 0.0
     for r, hh, w in weighted_records:
         sec = classify_wind_sector(r.get("model_wind_dir"))
         mt = float(r[temp_key])
+        cloud_adj = (
+            cloud_delta * (float(r["cloud_cover"]) / 100.0 - mean_day_cloud)
+            if (9 <= hh <= 17 and r.get("cloud_cover") is not None)
+            else 0.0
+        )
         pred_base_t = (
             mt
             + smooth_t[hh]
             + delta_slope * (mt - mean_model_t)
+            + cloud_adj
             + wind_temp_adj.get(sec, 0.0)
         )
         cal_abs_t += w * abs(float(r["actual_temp"]) - pred_base_t)
@@ -711,6 +780,8 @@ def fit_diurnal_bias(
         "mean_model_temp": round(mean_model_t, 3),
         "delta_slope": delta_slope,
         "temp_slope": temp_slope,
+        "mean_day_cloud": round(mean_day_cloud, 3),
+        "cloud_delta": cloud_delta,
         "cal_temp_mae": round(cal_abs_t / cal_w_t, 3) if cal_w_t > 0 else 2.0,
         "cal_hum_mae": round(cal_abs_h / cal_w_h, 2) if cal_w_h > 0 else 10.0,
         "hourly_temp_bias": smooth_t,
@@ -769,6 +840,7 @@ def fit_ensemble_profiles(
                     "cal_temp_mae_c": round(p["cal_temp_mae"], 2),
                     "raw_temp_bias_c": round(p["global_temp_bias"], 2),
                     "temp_slope": round(p["temp_slope"], 2),
+                    "cloud_delta_c": round(p["cloud_delta"], 2),
                     "samples": p["window_hours_used"],
                 }
             )
@@ -799,6 +871,7 @@ def compute_ensemble_base(
         (ens_temp, ens_hum, per_model_t, per_model_h, weighted_std_c, range_c)
     """
     sec = classify_wind_sector(wind_dir_deg)
+    cloud_val = row.get("cloud_cover")
     t_num = t_den = 0.0
     h_num = h_den = 0.0
     per_model_t: dict[str, float] = {}
@@ -828,7 +901,18 @@ def compute_ensemble_base(
         if t_val is not None:
             mt = float(t_val)
             slope_adj = prof["delta_slope"] * (mt - prof["mean_model_temp"])
-            cal_t = mt + prof["hourly_temp_bias"][target_hour] + slope_adj + prof["wind_temp_adj"].get(sec, 0.0)
+            cloud_adj = (
+                prof.get("cloud_delta", 0.0) * (float(cloud_val) / 100.0 - prof.get("mean_day_cloud", 0.5))
+                if (9 <= target_hour <= 17 and cloud_val is not None)
+                else 0.0
+            )
+            cal_t = (
+                mt
+                + prof["hourly_temp_bias"][target_hour]
+                + slope_adj
+                + cloud_adj
+                + prof["wind_temp_adj"].get(sec, 0.0)
+            )
             if per_model_t_resid is not None and decay > 0.0:
                 cal_t += per_model_t_resid.get(mid, fallback_t_res) * decay
             per_model_t[mid] = round(cal_t, 2)
@@ -862,6 +946,359 @@ def compute_ensemble_base(
         range_c = None
 
     return ens_t, ens_h, per_model_t, per_model_h, weighted_std_c, range_c
+
+
+def compute_rain_consensus(
+    row: dict[str, Any],
+    ensemble: dict[str, Any],
+) -> dict[str, Any]:
+    """整合六大 NWP 模式的逐小時降雨預測，輸出共識降雨量、同意模式數與校正後降雨機率。"""
+    r_num = r_den = 0.0
+    total = 0
+    agree = 0
+    vals: list[float] = []
+
+    for spec in NWP_MODELS:
+        mid = spec["id"]
+        rk = spec["fc_rain"]
+        rv = row.get(rk)
+        if rv is None:
+            continue
+        rf = max(0.0, float(rv))
+        vals.append(rf)
+        total += 1
+        if rf >= 0.1:
+            agree += 1
+        wt = ensemble["weights_t"].get(mid, 1.0 / len(NWP_MODELS))
+        r_num += wt * rf
+        r_den += wt
+
+    raw_prob = float(row.get("precip_prob") or 0.0)
+    if total == 0:
+        return {
+            "rain_models_total": 0,
+            "rain_models_agree": 0,
+            "rain_consensus_mm": _round_or_none(row.get("rain"), 2),
+            "rain_consensus_prob": int(round(_clamp(raw_prob, 0.0, 100.0))),
+            "rain_consensus_label": "單模式參考",
+        }
+
+    # 加權平均與中位數混合，避免單一極端對流脈衝過度拉高雨量
+    vals_sorted = sorted(vals)
+    median_mm = vals_sorted[len(vals_sorted) // 2]
+    w_mean_mm = (r_num / r_den) if r_den > 0 else median_mm
+    consensus_mm = round(0.65 * w_mean_mm + 0.35 * median_mm, 2)
+
+    agree_pct = (agree / total) * 100.0
+    if total >= 3:
+        blended_prob = 0.55 * raw_prob + 0.45 * agree_pct
+        if agree == 0 and max(vals) < 0.05:
+            blended_prob = min(blended_prob, max(15.0, raw_prob * 0.65))
+        elif agree >= total - 1 and consensus_mm >= 0.3:
+            blended_prob = max(blended_prob, 70.0)
+    else:
+        blended_prob = raw_prob
+    consensus_prob = int(round(_clamp(blended_prob, 0.0, 100.0)))
+
+    if agree == 0:
+        label = f"{total}/{total} 模式一致無雨"
+    elif agree == total:
+        label = f"{total}/{total} 模式一致有雨"
+    else:
+        label = f"{agree}/{total} 模式預計有雨"
+
+    return {
+        "rain_models_total": total,
+        "rain_models_agree": agree,
+        "rain_consensus_mm": consensus_mm,
+        "rain_consensus_prob": consensus_prob,
+        "rain_consensus_label": label,
+    }
+
+
+def wind_level_zh(speed_kmh: float | None) -> str:
+    """以香港市民熟悉的分級描述地面風勢（km/h）。"""
+    if speed_kmh is None:
+        return "—"
+    v = float(speed_kmh)
+    if v < 6.0:
+        return "微風"
+    if v < 14.0:
+        return "和緩"
+    if v < 25.0:
+        return "清勁"
+    if v < 40.0:
+        return "強風"
+    return "烈風"
+
+
+def fit_wind_calibration(
+    paired_rows: list[dict[str, Any]],
+    *,
+    half_life_days: float = RECENCY_HALF_LIFE_DAYS,
+    prior_n: float = 24.0,
+) -> dict[str, Any]:
+    """用小西灣實測風速對比 Open-Meteo 10m 風速，學習分風向地面屏蔽／海風修正係數。"""
+    valid = [
+        r for r in paired_rows
+        if r.get("actual_wind_speed") is not None
+        and r.get("model_wind_speed") is not None
+        and float(r["model_wind_speed"]) > 0.5
+    ]
+    if not valid:
+        return {
+            "samples": 0,
+            "global_ratio": 1.0,
+            "sector_ratios": {},
+            "raw_mae_kmh": None,
+            "cal_mae_kmh": None,
+            "improvement_pct": None,
+        }
+
+    ref_dt = datetime.fromisoformat(valid[-1]["hour_ts"])
+    decay_k = math.log(2.0) / half_life_days if half_life_days > 0 else 0.0
+    cutoff_dt = ref_dt - timedelta(days=90)
+
+    a_all = m_all = 0.0
+    sec_a: dict[str, float] = defaultdict(float)
+    sec_m: dict[str, float] = defaultdict(float)
+    sec_w: dict[str, float] = defaultdict(float)
+    recs: list[tuple[dict[str, Any], float, str]] = []
+
+    for r in valid:
+        rdt = datetime.fromisoformat(r["hour_ts"])
+        if rdt < cutoff_dt:
+            continue
+        age_days = max(0.0, (ref_dt - rdt).total_seconds() / 86400.0)
+        w = math.exp(-decay_k * age_days) if decay_k > 0 else 1.0
+        aw = float(r["actual_wind_speed"])
+        mw = float(r["model_wind_speed"])
+        sec = classify_wind_sector(r.get("model_wind_dir"))
+        a_all += w * aw
+        m_all += w * mw
+        sec_a[sec] += w * aw
+        sec_m[sec] += w * mw
+        sec_w[sec] += w
+        recs.append((r, w, sec))
+
+    global_ratio = _clamp(a_all / m_all, 0.12, 1.05) if m_all > 0 else 1.0
+    mean_mw = (m_all / sum(w for _, w, _ in recs)) if recs else 10.0
+
+    sector_ratios: dict[str, float] = {}
+    for sec in ("east_coastal", "north_continental", "south_marine", "unknown"):
+        sw = sec_w.get(sec, 0.0)
+        if sw > 0 and sec_m[sec] > 0:
+            # 貝葉斯收縮向 global_ratio
+            prior_m = prior_n * mean_mw
+            r_sec = (sec_a[sec] + prior_m * global_ratio) / (sec_m[sec] + prior_m)
+            sector_ratios[sec] = round(_clamp(r_sec, 0.12, 1.05), 3)
+        else:
+            sector_ratios[sec] = round(global_ratio, 3)
+
+    raw_err = cal_err = w_sum = 0.0
+    for r, w, sec in recs:
+        aw = float(r["actual_wind_speed"])
+        mw = float(r["model_wind_speed"])
+        pred_w = mw * sector_ratios.get(sec, global_ratio)
+        raw_err += w * abs(aw - mw)
+        cal_err += w * abs(aw - pred_w)
+        w_sum += w
+
+    raw_mae = raw_err / w_sum if w_sum > 0 else 0.0
+    cal_mae = cal_err / w_sum if w_sum > 0 else 0.0
+    imp = ((raw_mae - cal_mae) / raw_mae * 100.0) if raw_mae > 0 else 0.0
+
+    return {
+        "samples": len(recs),
+        "global_ratio": round(global_ratio, 3),
+        "sector_ratios": sector_ratios,
+        "raw_mae_kmh": round(raw_mae, 2),
+        "cal_mae_kmh": round(cal_mae, 2),
+        "improvement_pct": round(imp, 1),
+    }
+
+
+def predict_wind_speed(
+    model_wind_speed: float | None,
+    wind_dir_deg: float | None,
+    wind_cal: dict[str, Any],
+) -> float | None:
+    if model_wind_speed is None:
+        return None
+    sec = classify_wind_sector(wind_dir_deg)
+    ratio = wind_cal.get("sector_ratios", {}).get(sec, wind_cal.get("global_ratio", 1.0))
+    return round(max(0.0, float(model_wind_speed) * float(ratio)), 1)
+
+
+def build_daily_summary(
+    *,
+    current: dict[str, Any],
+    forecast_24h: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """產出街坊一秒看懂的未來 24 小時生活摘要（穿衣溫差、潮濕防潮、降雨風勢；不提晾衫）。"""
+    temps = [f["corrected_temp"] for f in forecast_24h if f.get("corrected_temp") is not None]
+    if current.get("temp_out") is not None:
+        temps.append(float(current["temp_out"]))
+    t_min = round(min(temps), 1) if temps else None
+    t_max = round(max(temps), 1) if temps else None
+    t_span = round(t_max - t_min, 1) if (t_min is not None and t_max is not None) else None
+
+    # 1. 穿衣與溫差
+    if t_min is None or t_max is None:
+        cloth_badge, cloth_tone, cloth_desc = "參考實況", "neutral", "正在更新未來 24 小時氣溫走勢。"
+    elif t_min <= 13.5:
+        cloth_badge = f"偏凍 {t_min:.0f}–{t_max:.0f}°C · 保暖外套"
+        cloth_tone = "cool"
+        cloth_desc = f"未來 24 小時最低約 {t_min:.1f}°C、最高 {t_max:.1f}°C，早晚相當清涼寒冷，請穿保暖外套。"
+    elif t_span is not None and t_span >= 5.5:
+        cloth_badge = f"溫差 {t_span:.1f}°C · 洋蔥式穿衣"
+        cloth_tone = "amber"
+        cloth_desc = f"日夜溫差較大（{t_min:.1f}°C → {t_max:.1f}°C），早晚偏涼日間回暖，建議易穿脫外套。"
+    elif t_max >= 30.0:
+        cloth_badge = f"炎熱 {t_min:.0f}–{t_max:.0f}°C · 輕便透氣"
+        cloth_tone = "warm"
+        cloth_desc = f"日間炎熱（最高約 {t_max:.1f}°C），建議淺色透氣衣物並多補充水份。"
+    elif t_min <= 18.5:
+        cloth_badge = f"清涼 {t_min:.0f}–{t_max:.0f}°C · 薄長袖外套"
+        cloth_tone = "cool"
+        cloth_desc = f"氣溫介乎 {t_min:.1f}°C 至 {t_max:.1f}°C，小西灣海旁早晚帶微涼，出門帶件薄外套最穩陣。"
+    else:
+        cloth_badge = f"舒適 {t_min:.0f}–{t_max:.0f}°C · 輕便裝束"
+        cloth_tone = "good"
+        cloth_desc = f"未來 24 小時氣溫溫和穩定（{t_min:.1f}°C 至 {t_max:.1f}°C），體感舒適。"
+
+    # 2. 潮濕與防潮（重點回應潮濕體感，絕不提晾衫）
+    hums = [f["corrected_hum"] for f in forecast_24h if f.get("corrected_hum") is not None]
+    if current.get("humidity_out") is not None:
+        hums.append(int(current["humidity_out"]))
+    h_min = min(hums) if hums else None
+    h_max = max(hums) if hums else None
+    h_avg = int(round(sum(hums) / len(hums))) if hums else None
+    dew_spread = current.get("dew_point_spread")
+
+    if h_avg is None:
+        hum_badge, hum_tone, hum_desc = "濕度更新中", "neutral", "正讀取未來 24 小時濕度預測。"
+    elif h_avg >= 86 or (h_max is not None and h_max >= 93) or (dew_spread is not None and dew_spread <= 1.5):
+        hum_badge = f"極潮濕 {h_min}–{h_max}% · 防反潮"
+        hum_tone = "high"
+        hum_desc = f"未來 24 小時平均濕度約 {h_avg}%（高見 {h_max}%），屋內易有黏膩或牆身反潮，建議關窗開抽濕機。"
+    elif h_avg >= 76 or (h_max is not None and h_max >= 85):
+        hum_badge = f"偏潮濕 {h_min}–{h_max}% · 宜抽濕"
+        hum_tone = "amber"
+        hum_desc = f"濕度介乎 {h_min}% 至 {h_max}%，空氣略帶潮意，室內建議適時抽濕或保持空氣流通。"
+    elif h_avg <= 58:
+        hum_badge = f"乾爽 {h_min}–{h_max}% · 舒適"
+        hum_tone = "good"
+        hum_desc = f"未來 24 小時平均濕度僅 {h_avg}%，天氣乾爽清朗，無反潮困擾，注意保濕補水。"
+    else:
+        hum_badge = f"適中 {h_min}–{h_max}% · 舒適"
+        hum_tone = "good"
+        hum_desc = f"濕度大致維持在 {h_min}% 至 {h_max}%（平均 {h_avg}%），體感舒適不悶濕。"
+
+    # 3. 降雨共識與海旁風勢
+    peak_rain_f = max(
+        forecast_24h,
+        key=lambda f: (f.get("rain_models_agree") or 0, f.get("rain_consensus_mm") or 0.0),
+        default=None,
+    )
+    peak_agree = (peak_rain_f.get("rain_models_agree") or 0) if peak_rain_f else 0
+    peak_total = (peak_rain_f.get("rain_models_total") or 0) if peak_rain_f else 0
+    peak_mm = (peak_rain_f.get("rain_consensus_mm") or 0.0) if peak_rain_f else 0.0
+    rainy_hours = [
+        f for f in forecast_24h
+        if (f.get("rain_models_agree") or 0) >= max(2, (f.get("rain_models_total") or 0) // 2)
+        or (f.get("rain_consensus_mm") or 0.0) >= 0.3
+    ]
+
+    cal_winds = [f["wind_speed"] for f in forecast_24h if f.get("wind_speed") is not None]
+    raw_winds = [f["model_wind_speed"] for f in forecast_24h if f.get("model_wind_speed") is not None]
+    max_cal_w = max(cal_winds) if cal_winds else None
+    max_raw_w = max(raw_winds) if raw_winds else None
+    w_lvl = wind_level_zh(max_cal_w)
+    offshore_note = (
+        f"（海濱開揚處陣風參考 {max_raw_w:.0f} km/h）"
+        if (max_raw_w is not None and max_cal_w is not None and max_raw_w >= max_cal_w + 8)
+        else ""
+    )
+
+    if rainy_hours and (peak_mm >= 1.0 or peak_agree >= max(3, peak_total - 2)):
+        first_t = rainy_hours[0]["hour_label"][6:]
+        rw_badge = f"{peak_agree}/{peak_total} 模式料有雨 · {w_lvl}"
+        rw_tone = "high" if peak_mm >= 3.0 else "amber"
+        rw_desc = f"約 {first_t} 起較有機會落雨（共識最高 {peak_mm:.1f} mm/h），外出宜帶傘；市區風速約 {max_cal_w or 0:.0f} km/h{offshore_note}。"
+    elif peak_agree >= 1 and peak_mm >= 0.1:
+        rw_badge = f"局部微雨 ({peak_agree}/{peak_total}) · {w_lvl}"
+        rw_tone = "amber"
+        rw_desc = f"僅 {peak_agree}/{peak_total} 個模式見零星微雨（{peak_mm:.1f} mm/h），大多時間無雨；小西灣風勢{w_lvl}{offshore_note}。"
+    else:
+        rw_badge = f"{peak_total or 6} 模式一致無雨 · {w_lvl}"
+        rw_tone = "good"
+        rw_desc = f"未來 24 小時各模式一致料無明顯降雨；小西灣地面風速最高約 {max_cal_w or 0:.0f} km/h（{w_lvl}）{offshore_note}。"
+
+    return {
+        "clothing": {"title": "穿衣與溫差", "badge": cloth_badge, "tone": cloth_tone, "desc": cloth_desc},
+        "humidity": {"title": "潮濕與防潮", "badge": hum_badge, "tone": hum_tone, "desc": hum_desc},
+        "rain_wind": {"title": "降雨共識與風勢", "badge": rw_badge, "tone": rw_tone, "desc": rw_desc},
+    }
+
+
+def build_monthly_records(conn: sqlite3.Connection, latest_dt: datetime) -> dict[str, Any]:
+    """統計本月小西灣測站實測極值與累積數據（自動兼顧 1 分鐘細表與封存小時表）。"""
+    ym = latest_dt.strftime("%Y-%m")
+    month_label = f"{latest_dt.year} 年 {latest_dt.month} 月"
+    like_pat = f"{ym}%"
+
+    def _fmt_ts(ts: str | None) -> str | None:
+        if not ts or len(ts) < 16:
+            return ts
+        return f"{ts[5:7]}/{ts[8:10]} {ts[11:16]}"
+
+    stats = conn.execute(
+        """
+        SELECT
+            COUNT(*) AS obs_count,
+            MIN(temp_out) AS min_temp,
+            MAX(temp_out) AS max_temp,
+            ROUND(AVG(temp_out), 1) AS avg_temp,
+            ROUND(AVG(humidity_out), 0) AS avg_hum,
+            MAX(wind_gust) AS max_gust,
+            ROUND(COALESCE(SUM(rain), 0), 1) AS total_rain,
+            COUNT(DISTINCT CASE WHEN rain >= 0.2 THEN substr(observed_at, 1, 10) END) AS rainy_days
+        FROM observations_1min
+        WHERE observed_at LIKE ?
+        """,
+        (like_pat,),
+    ).fetchone()
+
+    min_row = conn.execute(
+        "SELECT temp_out, observed_at FROM observations_1min WHERE observed_at LIKE ? AND temp_out IS NOT NULL ORDER BY temp_out ASC, observed_at ASC LIMIT 1",
+        (like_pat,),
+    ).fetchone()
+    max_row = conn.execute(
+        "SELECT temp_out, observed_at FROM observations_1min WHERE observed_at LIKE ? AND temp_out IS NOT NULL ORDER BY temp_out DESC, observed_at ASC LIMIT 1",
+        (like_pat,),
+    ).fetchone()
+    gust_row = conn.execute(
+        "SELECT wind_gust, wind_gust_dir, observed_at FROM observations_1min WHERE observed_at LIKE ? AND wind_gust IS NOT NULL ORDER BY wind_gust DESC, observed_at ASC LIMIT 1",
+        (like_pat,),
+    ).fetchone()
+
+    return {
+        "month": ym,
+        "month_label": month_label,
+        "obs_count": int(stats["obs_count"] or 0),
+        "min_temp_c": _round_or_none(min_row["temp_out"], 1) if min_row else None,
+        "min_temp_at": _fmt_ts(min_row["observed_at"]) if min_row else None,
+        "max_temp_c": _round_or_none(max_row["temp_out"], 1) if max_row else None,
+        "max_temp_at": _fmt_ts(max_row["observed_at"]) if max_row else None,
+        "avg_temp_c": _round_or_none(stats["avg_temp"], 1),
+        "avg_hum_pct": int(stats["avg_hum"]) if stats["avg_hum"] is not None else None,
+        "max_gust_kmh": _round_or_none(gust_row["wind_gust"], 1) if gust_row else None,
+        "max_gust_dir": WIND_DIR_ZH.get(gust_row["wind_gust_dir"] or "", gust_row["wind_gust_dir"] or "") if gust_row else "",
+        "max_gust_at": _fmt_ts(gust_row["observed_at"]) if gust_row else None,
+        "total_rain_mm": _round_or_none(stats["total_rain"], 1) or 0.0,
+        "rainy_days": int(stats["rainy_days"] or 0),
+    }
 
 
 def predict_corrected_temp(
@@ -1018,7 +1455,7 @@ def run_walk_forward_backtest(
 
     return {
         "evaluated": True,
-        "method": "嚴格因果滾動回測（六大模式動態權重＋Linear MOS 海陸溫差斜率＋各模式獨立即時錨定）",
+        "method": "嚴格因果滾動回測（六大模式動態權重＋Linear MOS 海陸溫差斜率＋日間雲量校正＋各模式獨立即時錨定）",
         "min_train_hours": min_train_hours,
         "total_paired_hours": n,
         "horizons": list(results_by_h.values()),
@@ -1090,7 +1527,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
         ).fetchone()
     )
 
-    # 3. 讀取歷史配對小時數據 → 擬合六大模式 Linear MOS 動態權重集成 & 跑嚴格因果回測
+    # 3. 讀取歷史配對小時數據 → 擬合六大模式 Linear MOS 動態權重集成、風速校正 & 跑嚴格因果回測
     paired_rows = [
         dict(r)
         for r in conn.execute(
@@ -1099,6 +1536,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
     ]
     ensemble = fit_ensemble_profiles(paired_rows)
     profile = ensemble["profiles"]["best_match"]
+    wind_cal = fit_wind_calibration(paired_rows)
     backtest = run_walk_forward_backtest(paired_rows)
 
     # 4. 校正海平面氣壓並跑 Zambretti 短臨預報
@@ -1117,7 +1555,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
     # 5. 太陽輻射驟降偵測
     solar_drop = detect_solar_drop(conn, latest_obs["observed_at"])
 
-    # 6. 產出未來 48 小時六大模式微氣候集成預報（各模式獨立即時錨定）
+    # 6. 產出未來 48 小時六大模式微氣候集成預報（各模式獨立即時錨定＋6 模式降雨共識＋風速校正）
     latest_om_issue_row = conn.execute(
         "SELECT MAX(issued_hour) FROM open_meteo_forecasts"
     ).fetchone()
@@ -1133,7 +1571,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
     if latest_om_issue:
         om_now_row = conn.execute(
             """
-            SELECT temp_2m, humidity_2m, wind_dir_10m,
+            SELECT temp_2m, humidity_2m, wind_dir_10m, cloud_cover,
                    ecmwf_ifs_temp, ecmwf_ifs_hum,
                    ecmwf_aifs_temp, ecmwf_aifs_hum,
                    jma_temp, jma_hum,
@@ -1199,6 +1637,8 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
                 else None
             )
 
+            rain_cons = compute_rain_consensus(r, ensemble)
+            cal_wind = predict_wind_speed(r.get("wind_speed_10m"), r.get("wind_dir_10m"), wind_cal)
             w_label, w_icon = wmo_info(r["weather_code"])
             w_dir = deg_to_compass(r["wind_dir_10m"])
             forecast_48h.append(
@@ -1226,9 +1666,17 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
                     ),
                     "model_hum": _round_or_none(r["humidity_2m"], 0),
                     "corrected_hum": cor_hum,
-                    "precip_prob": _round_or_none(r["precip_prob"], 0),
-                    "rain": _round_or_none(r["rain"], 2),
-                    "wind_speed": _round_or_none(r["wind_speed_10m"], 1),
+                    "raw_precip_prob": _round_or_none(r["precip_prob"], 0),
+                    "precip_prob": rain_cons["rain_consensus_prob"],
+                    "rain": rain_cons["rain_consensus_mm"],
+                    "rain_consensus_mm": rain_cons["rain_consensus_mm"],
+                    "rain_consensus_prob": rain_cons["rain_consensus_prob"],
+                    "rain_models_agree": rain_cons["rain_models_agree"],
+                    "rain_models_total": rain_cons["rain_models_total"],
+                    "rain_consensus_label": rain_cons["rain_consensus_label"],
+                    "wind_speed": cal_wind,
+                    "model_wind_speed": _round_or_none(r["wind_speed_10m"], 1),
+                    "wind_level": wind_level_zh(cal_wind),
                     "wind_dir": w_dir,
                     "cloud_cover": _round_or_none(r["cloud_cover"], 0),
                     "pressure_msl": _round_or_none(r["pressure_msl"], 1),
@@ -1426,8 +1874,13 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
         for r in paired_rows[-24:]
     ]
 
-    # 11. 統計資料庫筆數
+    # 11. 統計資料庫筆數、未來 24 小時生活摘要與本月小西灣極值紀錄
     obs_count = conn.execute("SELECT COUNT(*) FROM observations_1min").fetchone()[0]
+    daily_summary = build_daily_summary(
+        current=current_obj,
+        forecast_24h=forecast_48h[:24],
+    )
+    monthly_records = build_monthly_records(conn, latest_dt)
 
     return {
         "generated_at": generated_at,
@@ -1441,6 +1894,8 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
             "paired_hours_count": profile["sample_hours"],
         },
         "current": current_obj,
+        "daily_summary": daily_summary,
+        "monthly_records": monthly_records,
         "nowcast": {
             "zambretti": zambretti,
             "solar_drop": solar_drop,
@@ -1476,6 +1931,8 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
             "global_hum_bias_pct": round(profile["global_hum_bias"], 1),
             "global_pressure_bias_hpa": round(profile["global_pressure_bias"], 2),
             "current_temp_residual_c": round(cur_t_residual, 2),
+            "daytime_cloud_delta_c": round(profile.get("cloud_delta", 0.0), 2),
+            "wind_calibration": wind_cal,
             "wind_regimes": profile["wind_regimes"],
             "hourly_curve": [
                 {
