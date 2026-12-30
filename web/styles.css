@@ -1362,6 +1362,411 @@ body {
   margin-top: 4px;
 }
 
+/* ============================================================================
+   主分頁導覽列與「夜空與光害環境」分頁樣式
+   ============================================================================ */
+.page-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 3px 12px rgba(12, 74, 110, 0.06);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.page-tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.page-tab-btn:hover {
+  color: var(--blue-primary);
+  background: rgba(224, 242, 254, 0.55);
+}
+
+.page-tab-btn.active {
+  background: linear-gradient(135deg, #0268b3, #0ea5e9);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 104, 179, 0.24);
+}
+
+.page-tab-btn[data-page-tab="light-pollution"].active {
+  background: linear-gradient(135deg, #1e1b4b, #4338ca);
+  box-shadow: 0 4px 14px rgba(49, 46, 129, 0.28);
+}
+
+.pt-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pt-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(67, 56, 202, 0.12);
+  color: #3730a3;
+}
+
+.page-tab-btn.active .pt-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* 夜空與光害主卡（深靛夜空漸層） */
+.night-hero-card {
+  background: linear-gradient(142deg, #0b1120 0%, #1e1b4b 54%, #312e81 100%);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 26px 28px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.night-hero-card::after {
+  content: "";
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.26) 0%, rgba(56, 189, 248, 0.08) 45%, rgba(0, 0, 0, 0) 70%);
+  pointer-events: none;
+}
+
+.night-hero-card .hero-unit {
+  font-size: 1.25rem;
+  color: rgba(224, 231, 255, 0.78);
+}
+
+.night-summary-box {
+  min-width: 242px;
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(199, 210, 254, 0.22);
+}
+
+.night-summary-box .hi-lo-row span,
+.night-summary-box .hi-lo-row strong {
+  white-space: nowrap;
+}
+
+.night-hero-banner {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(199, 210, 254, 0.2);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nhb-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #c7d2fe;
+  letter-spacing: 0.02em;
+}
+
+.nhb-text {
+  font-size: 0.84rem;
+  color: rgba(241, 245, 249, 0.92);
+  line-height: 1.45;
+}
+
+.night-hero-card .hero-metric {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(199, 210, 254, 0.18);
+}
+
+/* 散射因子拆解條 */
+.lp-factor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.lp-factor-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lp-factor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+}
+
+.lp-factor-head strong {
+  color: var(--text-primary);
+}
+
+.lp-factor-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.lp-factor-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s ease;
+}
+
+/* 天文與戶外燈光約章時間表 */
+.astro-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.astro-item {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 9px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.astro-item.is-highlight {
+  background: #eef2ff;
+  border-color: rgba(79, 70, 229, 0.28);
+}
+
+.astro-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.astro-item strong {
+  font-size: 0.83rem;
+  color: var(--text-primary);
+}
+
+.astro-item.is-highlight strong {
+  color: #3730a3;
+}
+
+.lp-tips-list li {
+  border-left-color: #6366f1;
+  background: #f8f9ff;
+}
+
+/* 路政署街燈空間熱力圖與鄰近統計 */
+.lp-map-wrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #0b1326;
+  border: 1px solid rgba(30, 41, 59, 0.4);
+  margin-bottom: 14px;
+}
+
+.lp-nearby-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.lp-nearby-tile {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lp-nearby-tile .lnt-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.lp-nearby-tile .lnt-val {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lp-nearby-tile .lnt-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* 18 區公共街燈密度排行 */
+.lp-district-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lp-dist-row {
+  display: grid;
+  grid-template-columns: 24px 66px 1fr 86px 76px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.lp-dist-row.is-eastern {
+  font-weight: 700;
+  color: var(--blue-primary);
+  background: #eef6ff;
+  padding: 4px 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+}
+
+.lp-dist-rank {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.lp-dist-track {
+  height: 9px;
+  border-radius: 999px;
+  background: #edf2f7;
+  overflow: hidden;
+}
+
+.lp-dist-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #818cf8, #f59e0b);
+}
+
+.lp-dist-row.is-eastern .lp-dist-fill {
+  background: linear-gradient(90deg, #0268b3, #38bdf8);
+}
+
+.lp-dist-density {
+  text-align: right;
+  font-weight: 600;
+}
+
+.lp-dist-count {
+  text-align: right;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.lp-method-box {
+  margin-top: 14px;
+}
+
+/* 環保署 18 區 AQHI 網格 */
+.aqhi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.aqhi-tile {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.aqhi-tile.is-local {
+  background: #eff6ff;
+  border-color: rgba(2, 104, 179, 0.36);
+  box-shadow: 0 2px 8px rgba(2, 104, 179, 0.08);
+}
+
+.aqhi-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: block;
+}
+
+.aqhi-type {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.aqhi-pill {
+  min-width: 44px;
+  text-align: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.aqhi-pill.low {
+  background: var(--emerald-soft);
+  color: #065f46;
+}
+
+.aqhi-pill.moderate {
+  background: var(--amber-soft);
+  color: #92400e;
+}
+
+.aqhi-pill.high {
+  background: var(--coral-soft);
+  color: #991b1b;
+}
+
+.hour-pill.is-night-slot {
+  background: #eef2ff;
+  border-color: rgba(79, 70, 229, 0.22);
+}
+
+.hour-pill.is-best-slot {
+  border-color: #059669;
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+}
+
 /* 響應式斷點 */
 @media (max-width: 960px) {
   .hero-row,
@@ -1372,6 +1777,9 @@ body {
   .monthly-grid {
     grid-template-columns: repeat(3, 1fr);
   }
+  .aqhi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
@@ -1379,7 +1787,8 @@ body {
     padding: 14px 12px 32px;
   }
   .card,
-  .hero-card {
+  .hero-card,
+  .night-hero-card {
     padding: 18px 16px;
   }
   .hero-top {
@@ -1397,6 +1806,18 @@ body {
   .hero-metrics,
   .monthly-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .astro-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .lp-nearby-grid {
+    grid-template-columns: 1fr;
+  }
+  .lp-dist-row {
+    grid-template-columns: 20px 58px 1fr 72px;
+  }
+  .lp-dist-count {
+    display: none;
   }
   .mini-instruments,
   .ew-chips {

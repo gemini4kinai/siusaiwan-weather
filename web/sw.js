@@ -1,5 +1,5 @@
 /* 小西灣天氣預報站 Service Worker — 靜態資源快取、氣象數據永遠優先取最新 */
-const CACHE_NAME = "ssw-weather-v3";
+const CACHE_NAME = "ssw-weather-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

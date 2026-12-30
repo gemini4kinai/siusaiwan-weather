@@ -44,10 +44,40 @@
     <!-- 天文台警告提示列 -->
     <section class="warning-strip" id="warning-strip" aria-live="polite"></section>
 
+    <!-- 主分頁導覽列 -->
+    <nav class="page-nav" role="tablist" aria-label="主功能分頁">
+      <button
+        type="button"
+        class="page-tab-btn active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-weather"
+        data-page-tab="weather"
+        id="page-tab-weather"
+      >
+        <span class="pt-icon" aria-hidden="true">☀️</span>
+        <span>天氣實況與預報</span>
+      </button>
+      <button
+        type="button"
+        class="page-tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-light-pollution"
+        data-page-tab="light-pollution"
+        id="page-tab-light-pollution"
+      >
+        <span class="pt-icon" aria-hidden="true">🌌</span>
+        <span>夜空與光害環境</span>
+        <span class="pt-badge tabular hidden" id="nav-lp-badge">--</span>
+      </button>
+    </nav>
+
     <!-- 錯誤狀態容器 -->
     <section class="error-banner hidden" id="error-banner"></section>
 
     <main id="dashboard-root" class="main-grid">
+      <div id="panel-weather" class="page-panel main-grid" role="tabpanel" aria-labelledby="page-tab-weather">
       <!-- 第一列：左側即時實況主卡 + 右側短臨預報與出行建議 -->
       <section class="hero-row">
         <article class="hero-card" aria-label="小西灣即時實況">
@@ -267,15 +297,215 @@
         </div>
         <div class="monthly-grid" id="monthly-records-grid"></div>
       </section>
+      </div>
+
+      <!-- 新分頁：夜空與光害環境（整合香港政府開放數據 × 本校氣象站） -->
+      <div id="panel-light-pollution" class="page-panel main-grid hidden" role="tabpanel" aria-labelledby="page-tab-light-pollution">
+        <!-- 第一列：左側夜空光害主卡 + 右側散射因子拆解與天文時間表 -->
+        <section class="hero-row">
+          <article class="night-hero-card" aria-label="小西灣夜空與光害散射評估">
+            <div class="hero-top">
+              <div>
+                <p class="hero-kicker" id="lp-sky-phase">夜空光學環境 · 小西灣</p>
+                <div class="hero-temp-wrap">
+                  <span class="hero-temp tabular" id="lp-scattering-index">--</span>
+                  <span class="hero-unit">/ 100</span>
+                </div>
+                <p class="hero-summary" id="lp-scattering-summary">光害散射放大指數・載入中…</p>
+              </div>
+              <div class="hero-hi-lo night-summary-box">
+                <div class="hi-lo-row">
+                  <span>觀星清澈評分</span>
+                  <strong class="tabular" id="lp-stargazing-score">-- / 100</strong>
+                </div>
+                <div class="hi-lo-row">
+                  <span>推算天頂光度</span>
+                  <strong class="tabular" id="lp-est-nsb">-- mag/arcsec²</strong>
+                </div>
+                <div class="hi-lo-row">
+                  <span>今日月相</span>
+                  <strong class="tabular" id="lp-moon-phase">--</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="night-hero-banner" id="lp-hero-banner">
+              <span class="nhb-tag" id="lp-hero-bortle">--</span>
+              <span class="nhb-text" id="lp-hero-context">整合本校氣象站實測與路政署、天文台及環保署開放數據</span>
+            </div>
+
+            <div class="hero-metrics">
+              <div class="hero-metric">
+                <span class="metric-label">西灣河能見度</span>
+                <strong class="metric-val tabular" id="lp-swh-vis">-- km</strong>
+                <span class="metric-sub" id="lp-vis-time">天文台 10 分鐘實測</span>
+              </div>
+              <div class="hero-metric">
+                <span class="metric-label">東區 AQHI / PM2.5</span>
+                <strong class="metric-val tabular" id="lp-eastern-aqhi">--</strong>
+                <span class="metric-sub tabular" id="lp-pm25-sub">PM2.5 -- μg/m³</span>
+              </div>
+              <div class="hero-metric">
+                <span class="metric-label">本校相對濕度</span>
+                <strong class="metric-val tabular" id="lp-local-hum">--%</strong>
+                <span class="metric-sub" id="lp-local-dew">LHYMSS 實測</span>
+              </div>
+              <div class="hero-metric">
+                <span class="metric-label">上空雲量 / AOD</span>
+                <strong class="metric-val tabular" id="lp-cloud-aod">--%</strong>
+                <span class="metric-sub tabular" id="lp-aod-sub">AOD --</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card nowcast-card" aria-label="光害散射因子拆解與天文時間">
+            <div class="card-head">
+              <div>
+                <h2>光害大氣散射拆解與天文時段</h2>
+                <p class="card-sub">綜合本校氣象站濕度與政府開放數據（能見度、AQHI、雲量）</p>
+              </div>
+              <span class="risk-badge" id="lp-stargazing-badge">--</span>
+            </div>
+
+            <div class="lp-factor-list" id="lp-factor-list"></div>
+
+            <div class="astro-strip" id="lp-astro-strip">
+              <div class="astro-item">
+                <span class="astro-label">今日日落</span>
+                <strong class="tabular" id="lp-sunset">--:--</strong>
+              </div>
+              <div class="astro-item">
+                <span class="astro-label">暮光結束</span>
+                <strong class="tabular" id="lp-twilight-end">--:--</strong>
+              </div>
+              <div class="astro-item is-highlight">
+                <span class="astro-label">燈光約章</span>
+                <strong class="tabular">23:00 熄燈</strong>
+              </div>
+              <div class="astro-item">
+                <span class="astro-label">月出 / 月落</span>
+                <strong class="tabular" id="lp-moon-times">-- / --</strong>
+              </div>
+              <div class="astro-item">
+                <span class="astro-label">明日日出</span>
+                <strong class="tabular" id="lp-sunrise">--:--</strong>
+              </div>
+            </div>
+
+            <ul class="tips-list lp-tips-list" id="lp-insights-list"></ul>
+          </article>
+        </section>
+
+        <!-- 第二列：未來 24 小時光害散射與觀星條件互動走勢圖 -->
+        <section class="card chart-section" aria-label="未來 24 小時夜空光害散射走勢">
+          <div class="card-head chart-head">
+            <div>
+              <div class="chart-title-row">
+                <h2>未來 24 小時・小西灣夜空光害散射與觀星條件走勢</h2>
+                <span class="confidence-pill high hidden" id="lp-best-window-pill">--</span>
+              </div>
+              <p class="card-sub">深色陰影為夜間觀測時段；虛線標示 23:00《戶外燈光約章》熄燈節點（數值越低代表光害散射越輕）</p>
+            </div>
+            <span class="subtle-tag tabular" id="lp-bortle-tag">--</span>
+          </div>
+
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#7c3aed"></span>光害散射指數（0–100，越低越好）</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#059669"></span>觀星清澈評分（0–100，越高越好）</span>
+            <span class="legend-item"><span class="legend-swatch bar" style="background:rgba(148,163,184,0.45)"></span>上空雲量（%）</span>
+          </div>
+
+          <div class="chart-canvas-wrap">
+            <div id="lp-timeline-svg" class="svg-host"></div>
+            <div id="lp-timeline-tooltip" class="chart-tooltip hidden"></div>
+          </div>
+
+          <div class="hourly-strip-wrap">
+            <h3 class="strip-title">今夜逐小時光學條件預覽</h3>
+            <div class="hourly-strip" id="lp-night-strip"></div>
+          </div>
+        </section>
+
+        <!-- 第三列：香港路政署公共街燈密度熱力圖 + 全港 18 區街燈密度對比 -->
+        <section class="two-col-row">
+          <article class="card" aria-label="全港公共街燈空間分佈熱力圖">
+            <div class="card-head">
+              <div>
+                <h2>全港公共街燈空間密度圖（路政署開放數據）</h2>
+                <p class="card-sub" id="lp-map-sub">彙總全港公共照明燈柱座標，標示嶺南衡怡紀念中學（小西灣）位置</p>
+              </div>
+              <span class="subtle-tag tabular" id="lp-total-lamps-tag">-- 支街燈</span>
+            </div>
+
+            <div class="lp-map-wrap">
+              <div id="lp-heatmap-svg" class="svg-host"></div>
+              <div id="lp-heatmap-tooltip" class="chart-tooltip hidden"></div>
+            </div>
+
+            <div class="lp-nearby-grid" id="lp-nearby-grid"></div>
+            <p class="insight-note" id="lp-smart-lamppost-note"></p>
+          </article>
+
+          <article class="card" aria-label="全港 18 區公共街燈密度排行">
+            <div class="card-head">
+              <div>
+                <h2>全港 18 區公共街燈密度排行</h2>
+                <p class="card-sub">每平方公里公共街燈數量（支/km²），藍色標示本校所在的東區</p>
+              </div>
+              <span class="subtle-tag" id="lp-eastern-rank-tag">東區排名 --</span>
+            </div>
+            <div class="lp-district-list" id="lp-district-list"></div>
+          </article>
+        </section>
+
+        <!-- 第四列：香港天文台實時能見度 + 環保署 18 區 AQHI -->
+        <section class="two-col-row">
+          <article class="card" aria-label="香港天文台十分鐘能見度與微氣候研究說明">
+            <div class="card-head">
+              <div>
+                <h2>香港天文台・十分鐘平均能見度</h2>
+                <p class="card-sub">能見度反映大氣懸浮粒子與水氣消光程度，西灣河站最貼近小西灣</p>
+              </div>
+              <span class="subtle-tag tabular" id="lp-vis-updated-tag">--</span>
+            </div>
+            <div class="regional-list" id="lp-vis-bars"></div>
+
+            <div class="hko-flw-box lp-method-box">
+              <div class="flw-head">
+                <h3>本校氣象站 × 政府大數據研究方法</h3>
+                <span class="flw-time">SQL View: v_hourly_night_environment</span>
+              </div>
+              <p class="flw-desc">
+                本分頁自動定時收集香港天文台（LTMV 能見度、SRS/MRS 日月時刻）、環保署（18 區 AQHI）、路政署（14.5 萬支街燈座標）、數字政策辦公室（智慧燈柱）及 Open-Meteo（雲量、PM2.5、氣溶膠光學厚度 AOD），並與嶺南衡怡紀念中學自動氣象站 1 分鐘實測濕度、露點與雨量逐小時對齊。
+              </p>
+              <p class="flw-outlook">
+                註：推算天頂光度（mag/arcsec²）是基於雲層反射與濕度／氣溶膠散射的物理估算模型，供教學與趨勢參考；日後如於校內天台加裝 SQM 夜空光度計，可直接接入同一個 SQLite 資料庫進行實測校準。
+              </p>
+            </div>
+          </article>
+
+          <article class="card" aria-label="環保署全港 18 區空氣質素健康指數">
+            <div class="card-head">
+              <div>
+                <h2>環保署・全港 18 區即時空氣質素（AQHI）</h2>
+                <p class="card-sub">懸浮粒子與煙霞會加劇人造光米氏散射，同步監測東區及全港分佈</p>
+              </div>
+              <span class="subtle-tag tabular" id="lp-aqhi-updated-tag">--</span>
+            </div>
+            <div class="aqhi-grid" id="lp-aqhi-grid"></div>
+          </article>
+        </section>
+      </div>
     </main>
 
     <footer class="site-footer">
       <p>
         資料來源：<a href="http://weather.lhymss.edu.hk/weather/Weather_Summary_LHYMSS.htm" target="_blank" rel="noopener">嶺南衡怡紀念中學自動氣象站</a>、
         <a href="https://data.weather.gov.hk/" target="_blank" rel="noopener">香港天文台開放數據</a>、
-        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（含 ECMWF IFS/AIFS、ICON、GFS、JMA，座標 22.2644°N, 114.2498°E）。
+        <a href="https://data.gov.hk/" target="_blank" rel="noopener">香港政府開放數據平台（環保署 AQHI、路政署街燈、數字辦智慧燈柱）</a>、
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（座標 22.2644°N, 114.2498°E）。
       </p>
-      <p class="footer-note" id="footer-meta">以上微氣候預估僅供學習、研究與生活參考；惡劣天氣請以香港天文台最新公佈為準。</p>
+      <p class="footer-note" id="footer-meta">以上微氣候與夜空光學評估僅供學習、研究與生活參考；惡劣天氣請以香港天文台最新公佈為準。</p>
     </footer>
   </div>
 

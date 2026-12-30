@@ -12,6 +12,7 @@
   const STALE_THRESHOLD_MIN = 30;
 
   let globalData = null;
+  let activePageTab = "weather";
   let activeChartMode = "forecast48";
   let showEcmwfLines = false;
   let autoRefreshEnabled = true;
@@ -942,6 +943,552 @@
     sec.classList.remove("hidden");
   }
 
+  // ============================================================================
+  // 夜空與光害環境分頁（香港政府開放數據 × 本校氣象站）
+  // ============================================================================
+  function renderLightTimelineChart(lp) {
+    const host = $("lp-timeline-svg");
+    const tooltip = $("lp-timeline-tooltip");
+    if (!host || !tooltip) return;
+    tooltip.classList.add("hidden");
+
+    const points = (lp && lp.timeline_24h) || [];
+    if (!points.length) {
+      host.innerHTML = `<p class="card-sub" style="padding:18px 0">暫無未來 24 小時夜空預測資料</p>`;
+      return;
+    }
+
+    const W = 920;
+    const H = 265;
+    const pad = { top: 24, right: 44, bottom: 38, left: 44 };
+    const cw = W - pad.left - pad.right;
+    const ch = H - pad.top - pad.bottom;
+
+    const xAt = (i) => pad.left + (points.length === 1 ? cw / 2 : (i / (points.length - 1)) * cw);
+    const yAt = (v) => pad.top + (1 - Math.max(0, Math.min(100, Number(v || 0))) / 100) * ch;
+    const stepW = points.length > 1 ? cw / (points.length - 1) : cw;
+
+    // 夜間陰影區段
+    let nightBands = "";
+    let charterLine = "";
+    points.forEach((p, i) => {
+      const cx = xAt(i);
+      if (p.is_night) {
+        const bx = Math.max(pad.left, cx - stepW / 2);
+        const bw = Math.min(pad.left + cw, cx + stepW / 2) - bx;
+        nightBands += `<rect x="${bx.toFixed(1)}" y="${pad.top}" width="${bw.toFixed(1)}" height="${ch}" fill="rgba(49, 46, 129, 0.085)" />`;
+      }
+      if (p.hour_label === "23:00") {
+        charterLine += `
+          <line x1="${cx.toFixed(1)}" y1="${pad.top}" x2="${cx.toFixed(1)}" y2="${pad.top + ch}" stroke="#4f46e5" stroke-width="1.4" stroke-dasharray="4 3" />
+          <text x="${cx.toFixed(1)}" y="${pad.top - 7}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4338ca">23:00 約章熄燈</text>
+        `;
+      }
+    });
+
+    // 水平格線（0, 25, 50, 75, 100）
+    let gridLines = "";
+    [0, 25, 50, 75, 100].forEach((val) => {
+      const y = yAt(val);
+      gridLines += `
+        <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#e6eef6" stroke-width="1" />
+        <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#6b849e">${val}</text>
+      `;
+    });
+
+    // 雲量背景柱
+    const barW = Math.max(8, Math.min(20, stepW * 0.45));
+    let cloudBars = "";
+    points.forEach((p, i) => {
+      const cc = Number(p.cloud_cover ?? 0);
+      const bh = (cc / 100) * ch;
+      const x = xAt(i) - barW / 2;
+      const y = pad.top + ch - bh;
+      cloudBars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="rgba(148,163,184,0.32)" />`;
+    });
+
+    // 散射指數線 & 觀星評分線
+    const scatPts = points.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.scattering_index).toFixed(1)}`).join(" ");
+    const starPts = points.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.stargazing_score).toFixed(1)}`).join(" ");
+
+    let dots = "";
+    let xLabels = "";
+    points.forEach((p, i) => {
+      const x = xAt(i);
+      dots += `<circle cx="${x.toFixed(1)}" cy="${yAt(p.scattering_index).toFixed(1)}" r="3.2" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2" />`;
+      dots += `<circle cx="${x.toFixed(1)}" cy="${yAt(p.stargazing_score).toFixed(1)}" r="3.2" fill="#059669" stroke="#ffffff" stroke-width="1.2" />`;
+      if (i % 3 === 0 || i === points.length - 1) {
+        xLabels += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="${p.is_night ? "#3730a3" : "#6b849e"}" font-weight="${p.is_night ? "700" : "400"}">${escapeHtml(p.hour_label)}</text>`;
+      }
+    });
+
+    // 互動感應條
+    let hitRects = "";
+    points.forEach((p, i) => {
+      const bx = Math.max(pad.left, xAt(i) - stepW / 2);
+      const bw = Math.min(pad.left + cw, xAt(i) + stepW / 2) - bx;
+      hitRects += `<rect class="lp-hit" data-idx="${i}" x="${bx.toFixed(1)}" y="${pad.top}" width="${bw.toFixed(1)}" height="${ch}" fill="transparent" style="cursor:crosshair" />`;
+    });
+
+    host.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="未來 24 小時小西灣光害散射指數與觀星評分">
+        ${nightBands}
+        ${gridLines}
+        ${cloudBars}
+        ${charterLine}
+        <polyline fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${scatPts}" />
+        <polyline fill="none" stroke="#059669" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${starPts}" />
+        ${dots}
+        <line id="lp-hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + ch}" stroke="#4f46e5" stroke-width="1.2" stroke-dasharray="3 3" visibility="hidden" />
+        ${xLabels}
+        ${hitRects}
+      </svg>
+    `;
+
+    const hoverLine = host.querySelector("#lp-hover-line");
+    host.querySelectorAll(".lp-hit").forEach((rect) => {
+      rect.addEventListener("mouseenter", () => {
+        const idx = Number(rect.dataset.idx);
+        const p = points[idx];
+        if (!p) return;
+        const cx = xAt(idx);
+        if (hoverLine) {
+          hoverLine.setAttribute("x1", cx.toFixed(1));
+          hoverLine.setAttribute("x2", cx.toFixed(1));
+          hoverLine.setAttribute("visibility", "visible");
+        }
+        const tag = p.is_post_charter
+          ? "深夜（約章熄燈後）"
+          : p.is_night
+          ? "夜間時段"
+          : "日間參考";
+        tooltip.innerHTML = `
+          <strong>${escapeHtml(p.day_hour_label)} HKT · ${tag}</strong>
+          <div>光害散射指數：<b>${p.scattering_index}</b> / 100</div>
+          <div>觀星清澈評分：<b>${p.stargazing_score}</b> / 100</div>
+          <div>雲量 ${p.cloud_cover ?? "--"}% · 濕度 ${p.humidity ?? "--"}%</div>
+          <div>PM2.5 ${fmtNum(p.pm2_5, 1)} μg/m³ · AOD ${fmtNum(p.aod, 2)}</div>
+          <div>推算天頂光度：~${fmtNum(p.estimated_nsb_mag, 2)} mag/arcsec²</div>
+        `;
+        tooltip.classList.remove("hidden");
+        const pctX = (cx / W) * 100;
+        tooltip.style.top = "30px";
+        if (pctX > 62) {
+          tooltip.style.left = "auto";
+          tooltip.style.right = `${Math.max(8, 100 - pctX + 2)}%`;
+        } else {
+          tooltip.style.right = "auto";
+          tooltip.style.left = `${Math.max(2, pctX + 2)}%`;
+        }
+      });
+    });
+
+    host.addEventListener("mouseleave", () => {
+      tooltip.classList.add("hidden");
+      if (hoverLine) hoverLine.setAttribute("visibility", "hidden");
+    });
+  }
+
+  function lampCellColor(count, maxCell) {
+    if (!count || count <= 0) return "transparent";
+    // 對數色階凸顯高密度市區與郊區對比
+    const norm = Math.log1p(count) / Math.log1p(Math.max(10, maxCell));
+    if (norm < 0.22) return "rgba(99, 102, 241, 0.38)";
+    if (norm < 0.42) return "rgba(139, 92, 246, 0.62)";
+    if (norm < 0.62) return "rgba(217, 119, 6, 0.78)";
+    if (norm < 0.80) return "rgba(245, 158, 11, 0.90)";
+    return "rgba(254, 240, 138, 0.98)";
+  }
+
+  function renderLamppostHeatmap(inv) {
+    const host = $("lp-heatmap-svg");
+    const tooltip = $("lp-heatmap-tooltip");
+    if (!host || !tooltip) return;
+    tooltip.classList.add("hidden");
+
+    const grid = inv && inv.grid;
+    if (!grid || !Array.isArray(grid.cells) || !grid.cells.length) {
+      host.innerHTML = `<p class="card-sub" style="padding:20px;color:#cbd5e1">尚未載入路政署街燈網格資料</p>`;
+      return;
+    }
+
+    const cols = grid.cols;
+    const rows = grid.rows;
+    const cellSize = 10;
+    const W = cols * cellSize;
+    const H = rows * cellSize;
+
+    let rects = "";
+    grid.cells.forEach(([c, r, v]) => {
+      const fill = lampCellColor(v, grid.max_cell);
+      rects += `<rect class="lp-cell" data-c="${c}" data-r="${r}" data-v="${v}" x="${c * cellSize}" y="${r * cellSize}" width="${cellSize - 0.6}" height="${cellSize - 0.6}" rx="1.6" fill="${fill}" />`;
+    });
+
+    // 標示參考地標文字（依經緯度轉換，加外框描邊確保亮色區域清晰可讀）
+    const toXY = (lat, lon) => [
+      ((lon - grid.lon_min) / (grid.lon_max - grid.lon_min)) * W,
+      ((grid.lat_max - lat) / (grid.lat_max - grid.lat_min)) * H,
+    ];
+
+    const landmarks = [
+      { name: "油尖旺", lat: 22.315, lon: 114.170 },
+      { name: "沙田", lat: 22.385, lon: 114.195 },
+      { name: "元朗", lat: 22.445, lon: 114.030 },
+      { name: "屯門", lat: 22.392, lon: 113.972 },
+      { name: "西貢", lat: 22.382, lon: 114.275 },
+      { name: "大嶼山", lat: 22.265, lon: 113.945 },
+    ];
+
+    let labelsSvg = "";
+    landmarks.forEach((lm) => {
+      const [lx, ly] = toXY(lm.lat, lm.lon);
+      labelsSvg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#f8fafc" stroke="#0b1326" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${lm.name}</text>`;
+    });
+
+    const sx = (grid.station_col / cols) * W;
+    const sy = (grid.station_row / rows) * H;
+
+    host.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="全港路政署公共街燈密度空間熱力圖">
+        <defs>
+          <radialGradient id="ssw-glow">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+            <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect x="0" y="0" width="${W}" height="${H}" fill="#0b1326" />
+        ${rects}
+        ${labelsSvg}
+        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="15" fill="url(#ssw-glow)" pointer-events="none" />
+        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.2" fill="#38bdf8" stroke="#ffffff" stroke-width="1.6" pointer-events="none" />
+        <rect x="${(sx - 68).toFixed(1)}" y="${(sy + 8).toFixed(1)}" width="114" height="18" rx="9" fill="rgba(15,23,42,0.92)" stroke="rgba(56,189,248,0.75)" stroke-width="1" pointer-events="none" />
+        <text x="${(sx - 11).toFixed(1)}" y="${(sy + 20).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7dd3fc" pointer-events="none">★ 本校・小西灣</text>
+        <g transform="translate(${W - 154}, ${H - 26})" pointer-events="none">
+          <rect x="0" y="0" width="144" height="18" rx="9" fill="rgba(11,19,38,0.92)" stroke="rgba(148,163,184,0.28)" stroke-width="0.9" />
+          <text x="9" y="12" font-size="8.5" fill="#cbd5e1">密度：低</text>
+          <rect x="47" y="5" width="12" height="8" rx="2" fill="rgba(99,102,241,0.55)" />
+          <rect x="62" y="5" width="12" height="8" rx="2" fill="rgba(139,92,246,0.75)" />
+          <rect x="77" y="5" width="12" height="8" rx="2" fill="rgba(217,119,6,0.85)" />
+          <rect x="92" y="5" width="12" height="8" rx="2" fill="rgba(245,158,11,0.95)" />
+          <rect x="107" y="5" width="12" height="8" rx="2" fill="rgba(254,240,138,1)" />
+          <text x="124" y="12" font-size="8.5" fill="#fef08a">高</text>
+        </g>
+      </svg>
+    `;
+
+    host.querySelectorAll(".lp-cell").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        const c = Number(el.dataset.c);
+        const r = Number(el.dataset.r);
+        const v = Number(el.dataset.v);
+        const lat = grid.lat_max - ((r + 0.5) / rows) * (grid.lat_max - grid.lat_min);
+        const lon = grid.lon_min + ((c + 0.5) / cols) * (grid.lon_max - grid.lon_min);
+        tooltip.innerHTML = `
+          <strong>約 1 km² 網格公共街燈</strong>
+          <div>街燈數量：<b>${v.toLocaleString("en-US")}</b> 支</div>
+          <div>網格中心：${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E</div>
+        `;
+        tooltip.classList.remove("hidden");
+        const pctX = ((c + 0.5) / cols) * 100;
+        tooltip.style.top = "10px";
+        if (pctX > 55) {
+          tooltip.style.left = "10px";
+          tooltip.style.right = "auto";
+        } else {
+          tooltip.style.right = "10px";
+          tooltip.style.left = "auto";
+        }
+      });
+    });
+
+    host.addEventListener("mouseleave", () => {
+      tooltip.classList.add("hidden");
+    });
+  }
+
+  function renderLightPollution(data) {
+    const lp = data && data.light_pollution;
+    const navBadge = $("nav-lp-badge");
+    if (!lp) {
+      if (navBadge) navBadge.classList.add("hidden");
+      return;
+    }
+
+    const cur = data.current || {};
+    const assess = lp.current_assessment || {};
+    const bd = assess.breakdown || {};
+    const astro = lp.astronomy || {};
+    const moon = astro.moon_phase || {};
+    const vis = lp.visibility || {};
+    const aq = lp.air_quality || {};
+    const inv = lp.lamppost_inventory;
+    const slp = lp.smart_lamppost_inventory;
+
+    // 導覽分頁小徽章
+    if (navBadge && assess.scattering_index !== undefined) {
+      navBadge.textContent = `散射 ${assess.scattering_index}`;
+      navBadge.classList.remove("hidden");
+    }
+
+    // 1. 左上夜空主卡
+    $("lp-sky-phase").textContent = `夜空光學環境 · ${astro.sky_phase || "小西灣"}`;
+    $("lp-scattering-index").textContent = assess.scattering_index ?? "--";
+    $("lp-scattering-summary").textContent = `光害散射放大指數：${assess.scattering_label || "--"}（數值越低代表夜空越清澈）`;
+    $("lp-stargazing-score").textContent = `${assess.stargazing_score ?? "--"} / 100`;
+    $("lp-est-nsb").textContent = `~${fmtNum(assess.estimated_nsb_mag, 2)} mag/arcsec²`;
+    $("lp-moon-phase").textContent = `${moon.icon || "🌙"} ${moon.label || "--"} (${fmtNum(moon.illumination_pct, 0)}%)`;
+
+    const heroBortle = $("lp-hero-bortle");
+    const heroCtx = $("lp-hero-context");
+    if (heroBortle) heroBortle.textContent = assess.bortle_reference || "小西灣夜空光學模型";
+    if (heroCtx) {
+      const nb1k = inv && inv.siusaiwan_nearby ? inv.siusaiwan_nearby.within_1km : null;
+      const bw = lp.best_window_tonight;
+      const parts = [];
+      if (nb1k != null) parts.push(`本校 1 km 內公共街燈 ${nb1k.toLocaleString("en-US")} 支`);
+      if (bw) parts.push(`今夜最佳觀星時段 ${bw.label}（評分 ${bw.stargazing_score}/100）`);
+      heroCtx.textContent = parts.length ? parts.join(" · ") : "整合本校氣象站實測與香港政府開放數據";
+    }
+
+    $("lp-swh-vis").textContent = vis.sai_wan_ho_km != null ? `${fmtNum(vis.sai_wan_ho_km, 0)} km` : "-- km";
+    $("lp-vis-time").textContent = vis.updated_at ? `西灣河站 ${fmtTimeShort(vis.updated_at)}` : "天文台 10 分鐘實測";
+
+    $("lp-eastern-aqhi").textContent =
+      aq.eastern_aqhi != null ? `AQHI ${aq.eastern_aqhi}（${aq.eastern_risk_zh || "--"}）` : "--";
+    $("lp-pm25-sub").textContent = `PM2.5 ${fmtNum(aq.siusaiwan_pm2_5, 1)} μg/m³`;
+
+    $("lp-local-hum").textContent = `${cur.humidity_out ?? "--"}%`;
+    $("lp-local-dew").textContent = `露點差 ${fmtNum(cur.dew_point_spread, 1)}°C · ${cur.moisture_label || "--"}`;
+
+    const cloudPct = bd.cloud_reflection ? bd.cloud_reflection.value_pct : null;
+    $("lp-cloud-aod").textContent = cloudPct != null ? `${fmtNum(cloudPct, 0)}%` : "--%";
+    $("lp-aod-sub").textContent = `氣溶膠 AOD ${fmtNum(aq.siusaiwan_aod, 2)}`;
+
+    // 2. 右上散射因子拆解與天文時間表
+    const starBadge = $("lp-stargazing-badge");
+    if (starBadge) {
+      const sl = assess.stargazing_level || "moderate";
+      starBadge.className = `risk-badge ${sl === "good" ? "low" : sl === "poor" ? "high" : "medium"}`;
+      starBadge.textContent = assess.stargazing_label || "--";
+    }
+
+    const factors = [
+      {
+        name: "雲層反射放大（市區人造光雲底回散）",
+        score: bd.cloud_reflection ? bd.cloud_reflection.score : 0,
+        max: 40,
+        detail: cloudPct != null ? `雲量 ${fmtNum(cloudPct, 0)}%` : "--",
+        color: "linear-gradient(90deg, #6366f1, #8b5cf6)",
+      },
+      {
+        name: "本校相對濕度與米氏散射（LHYMSS 實測）",
+        score: bd.humidity_mie ? bd.humidity_mie.score : 0,
+        max: 25,
+        detail: `濕度 ${cur.humidity_out ?? "--"}%`,
+        color: "linear-gradient(90deg, #0ea5e9, #3b82f6)",
+      },
+      {
+        name: "大氣懸浮粒子與能見度（HKO + EPD + AOD）",
+        score: bd.aerosol_visibility ? bd.aerosol_visibility.score : 0,
+        max: 25,
+        detail: `能見度 ${fmtNum(vis.sai_wan_ho_km, 0)} km · AOD ${fmtNum(aq.siusaiwan_aod, 2)}`,
+        color: "linear-gradient(90deg, #f59e0b, #ea580c)",
+      },
+      {
+        name: "降雨與霧氣遮蔽干擾",
+        score: bd.rain_fog ? bd.rain_fog.score : 0,
+        max: 10,
+        detail: cur.rain_past_1h > 0 ? `近 1h 雨量 ${fmtNum(cur.rain_past_1h, 1)} mm` : "無明顯降雨",
+        color: "linear-gradient(90deg, #14b8a6, #059669)",
+      },
+    ];
+
+    $("lp-factor-list").innerHTML = factors
+      .map((f) => {
+        const pct = Math.max(3, Math.min(100, (Number(f.score || 0) / f.max) * 100));
+        return `
+          <div class="lp-factor-row">
+            <div class="lp-factor-head">
+              <span>${escapeHtml(f.name)}</span>
+              <strong class="tabular">${fmtNum(f.score, 1)} / ${f.max}（${escapeHtml(f.detail)}）</strong>
+            </div>
+            <div class="lp-factor-track">
+              <div class="lp-factor-fill" style="width:${pct.toFixed(1)}%;background:${f.color}"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    $("lp-sunset").textContent = astro.sunset || "--:--";
+    $("lp-twilight-end").textContent = astro.astro_twilight_end || "--:--";
+    $("lp-moon-times").textContent = `${astro.moonrise || "—"} / ${astro.moonset || "—"}`;
+    $("lp-sunrise").textContent = astro.tomorrow_sunrise || astro.sunrise || "--:--";
+
+    $("lp-insights-list").innerHTML = (lp.insights || [])
+      .map((t) => `<li>${escapeHtml(t)}</li>`)
+      .join("");
+
+    // 3. 未來 24 小時走勢圖與逐小時預覽條
+    const bestPill = $("lp-best-window-pill");
+    const bw = lp.best_window_tonight;
+    if (bestPill) {
+      if (bw) {
+        bestPill.textContent = `今夜最佳時段：${bw.label}（觀星 ${bw.stargazing_score}/100）`;
+        bestPill.classList.remove("hidden");
+      } else {
+        bestPill.classList.add("hidden");
+      }
+    }
+    $("lp-bortle-tag").textContent = assess.bortle_reference || "--";
+    renderLightTimelineChart(lp);
+
+    const nightStrip = $("lp-night-strip");
+    const timeline = lp.timeline_24h || [];
+    const bestTime = bw ? bw.time : null;
+    nightStrip.innerHTML = timeline
+      .map((p) => {
+        const isBest = p.time === bestTime;
+        const icon = p.is_night ? (p.cloud_cover > 65 ? "☁️" : "🌌") : "☀️";
+        return `
+          <div class="hour-pill ${p.is_night ? "is-night-slot" : ""} ${isBest ? "is-best-slot" : ""}">
+            <span class="hp-time tabular">${escapeHtml(p.hour_label)}</span>
+            <span class="hp-icon" aria-hidden="true">${icon}</span>
+            <span class="hp-temp tabular" title="光害散射指數">${p.scattering_index}</span>
+            <span class="hp-adj tabular">${isBest ? "最佳" : `觀星 ${p.stargazing_score}`}</span>
+            <span class="hp-rain tabular">雲 ${p.cloud_cover ?? "--"}%</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    // 4. 路政署街燈熱力圖 + 小西灣半徑統計 + 18 區排行
+    if (inv) {
+      $("lp-total-lamps-tag").textContent = `全港 ${(inv.total_lampposts || 0).toLocaleString("en-US")} 支街燈`;
+      renderLamppostHeatmap(inv);
+
+      const nb = inv.siusaiwan_nearby || {};
+      const topStreets = (nb.top_streets_1km || [])
+        .slice(0, 3)
+        .map((s) => `${s.street}（${s.count}）`)
+        .join("、");
+
+      $("lp-nearby-grid").innerHTML = `
+        <div class="lp-nearby-tile">
+          <span class="lnt-label">本校半徑 500m 內</span>
+          <strong class="lnt-val tabular">${(nb.within_500m || 0).toLocaleString("en-US")} 支</strong>
+          <span class="lnt-sub tabular">密度 ${fmtNum(nb.density_500m_per_km2, 0)} 支/km²</span>
+        </div>
+        <div class="lp-nearby-tile">
+          <span class="lnt-label">本校半徑 1 km 內</span>
+          <strong class="lnt-val tabular">${(nb.within_1km || 0).toLocaleString("en-US")} 支</strong>
+          <span class="lnt-sub tabular">密度 ${fmtNum(nb.density_1km_per_km2, 0)} 支/km²</span>
+        </div>
+        <div class="lp-nearby-tile">
+          <span class="lnt-label">本校半徑 2 km 內</span>
+          <strong class="lnt-val tabular">${(nb.within_2km || 0).toLocaleString("en-US")} 支</strong>
+          <span class="lnt-sub tabular">密度 ${fmtNum(nb.density_2km_per_km2, 0)} 支/km²</span>
+        </div>
+      `;
+
+      const smartNote = slp
+        ? `另據數字政策辦公室開放數據，全港共有 ${slp.total_smart_lampposts} 支多功能智慧燈柱（其中 ${slp.with_meteo_sensors} 支配備氣象感應器），最近本校位於 ${slp.nearest_location || "港島東"}（距約 ${fmtNum(slp.nearest_to_siusaiwan_km, 1)} km）。`
+        : "";
+      $("lp-smart-lamppost-note").textContent =
+        (topStreets ? `本校 1 公里內路燈最多路段：${topStreets}。` : "") + smartNote;
+
+      // 18 區排行
+      const districts = inv.districts || [];
+      const maxDensity = Math.max(...districts.map((d) => d.density_per_km2 || 0), 1);
+      const eastIdx = districts.findIndex((d) => d.district === "東區");
+      $("lp-eastern-rank-tag").textContent = eastIdx >= 0 ? `東區排第 ${eastIdx + 1} / ${districts.length}` : "全港 18 區";
+
+      $("lp-district-list").innerHTML = districts
+        .map((d, idx) => {
+          const pct = Math.max(4, (d.density_per_km2 / maxDensity) * 100);
+          const isEast = d.district === "東區";
+          return `
+            <div class="lp-dist-row ${isEast ? "is-eastern" : ""}">
+              <span class="lp-dist-rank tabular">${idx + 1}</span>
+              <span>${escapeHtml(d.district)}${isEast ? " ★" : ""}</span>
+              <div class="lp-dist-track">
+                <div class="lp-dist-fill" style="width:${pct.toFixed(1)}%"></div>
+              </div>
+              <span class="lp-dist-density tabular">${fmtNum(d.density_per_km2, 0)} /km²</span>
+              <span class="lp-dist-count tabular">${d.count.toLocaleString("en-US")} 支</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // 5. HKO 10 分鐘平均能見度
+    $("lp-vis-updated-tag").textContent = vis.updated_at ? `更新：${fmtTimeShort(vis.updated_at)}` : "--";
+    const visStations = vis.stations || [];
+    const maxVis = Math.max(...visStations.map((s) => s.visibility_km || 0), 25);
+    $("lp-vis-bars").innerHTML = visStations.length
+      ? visStations
+          .map((s) => {
+            const pct = Math.max(6, Math.min(100, ((s.visibility_km || 0) / maxVis) * 100));
+            return `
+              <div class="reg-row ${s.is_nearest ? "is-local" : ""}">
+                <span>${escapeHtml(s.station)}${s.is_nearest ? "（最近）" : ""}</span>
+                <div class="reg-track"><div class="reg-fill" style="width:${pct.toFixed(1)}%"></div></div>
+                <span class="tabular">${fmtNum(s.visibility_km, 0)} km</span>
+                <span class="reg-diff">${s.visibility_km >= 15 ? "清澈" : s.visibility_km >= 10 ? "一般" : "偏低"}</span>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="card-sub">暫無天文台能見度數據</p>`;
+
+    // 6. 環保署 18 區 AQHI
+    $("lp-aqhi-updated-tag").textContent = aq.aqhi_updated_at ? `更新：${fmtTimeShort(aq.aqhi_updated_at)}` : "--";
+    const aqhiStations = aq.stations || [];
+    $("lp-aqhi-grid").innerHTML = aqhiStations.length
+      ? aqhiStations
+          .map((s) => {
+            const riskCls =
+              s.aqhi >= 7 ? "high" : s.aqhi >= 4 ? "moderate" : "low";
+            const typeLabel = s.station_type === "roadside" ? "路邊監測站" : "一般監測站";
+            return `
+              <div class="aqhi-tile ${s.is_local ? "is-local" : ""}">
+                <div>
+                  <span class="aqhi-name">${escapeHtml(s.station_zh)}${s.is_local ? " ★" : ""}</span>
+                  <span class="aqhi-type">${typeLabel}</span>
+                </div>
+                <span class="aqhi-pill ${riskCls} tabular">${escapeHtml(s.aqhi_text)} · ${escapeHtml(s.health_risk_zh)}</span>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="card-sub">暫無環保署 AQHI 數據</p>`;
+  }
+
+  function setActivePageTab(tabKey, { updateHash = true } = {}) {
+    const normalized = tabKey === "light-pollution" || tabKey === "night-sky" ? "light-pollution" : "weather";
+    activePageTab = normalized;
+
+    document.querySelectorAll(".page-tab-btn").forEach((btn) => {
+      const isMatch = btn.dataset.pageTab === normalized;
+      btn.classList.toggle("active", isMatch);
+      btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+    });
+
+    const weatherPanel = $("panel-weather");
+    const lpPanel = $("panel-light-pollution");
+    if (weatherPanel) weatherPanel.classList.toggle("hidden", normalized !== "weather");
+    if (lpPanel) lpPanel.classList.toggle("hidden", normalized !== "light-pollution");
+
+    if (updateHash && window.history && window.history.replaceState) {
+      const targetHash = normalized === "light-pollution" ? "#night-sky" : "#weather";
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, "", targetHash);
+      }
+    }
+  }
+
   function renderAll(data) {
     globalData = data;
     $("error-banner").classList.add("hidden");
@@ -954,7 +1501,8 @@
     renderBacktest(data);
     renderRegionalAndHko(data);
     renderMonthlyRecords(data);
-    $("footer-meta").textContent = `引擎計算時間：${fmtTimeShort(data.generated_at)} HKT · 以上微氣候預估僅供學習與生活參考，惡劣天氣請以香港天文台公佈為準。`;
+    renderLightPollution(data);
+    $("footer-meta").textContent = `引擎計算時間：${fmtTimeShort(data.generated_at)} HKT · 以上微氣候與夜空光學評估僅供學習與生活參考，惡劣天氣請以香港天文台公佈為準。`;
   }
 
   function updateAutoRefreshChip() {
@@ -1042,7 +1590,18 @@
     });
   }
 
-  // 綁定分頁、ECMWF 參考線切換、自動更新開關與手動立即更新按鈕
+  // 綁定頂部主分頁切換（天氣實況與預報 / 夜空與光害環境）
+  document.querySelectorAll(".page-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setActivePageTab(btn.dataset.pageTab);
+    });
+  });
+
+  if (window.location.hash === "#night-sky" || window.location.hash === "#light-pollution") {
+    setActivePageTab("light-pollution", { updateHash: false });
+  }
+
+  // 綁定圖表分頁、ECMWF 參考線切換、自動更新開關與手動立即更新按鈕
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => {

@@ -26,6 +26,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .light_pollution import build_light_pollution_panel
+
 HKT = timezone(timedelta(hours=8))
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "weather.db"
@@ -1874,13 +1876,24 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
         for r in paired_rows[-24:]
     ]
 
-    # 11. 統計資料庫筆數、未來 24 小時生活摘要與本月小西灣極值紀錄
+    # 11. 統計資料庫筆數、未來 24 小時生活摘要、本月小西灣極值紀錄與夜空光害分析
     obs_count = conn.execute("SELECT COUNT(*) FROM observations_1min").fetchone()[0]
     daily_summary = build_daily_summary(
         current=current_obj,
         forecast_24h=forecast_48h[:24],
     )
     monthly_records = build_monthly_records(conn, latest_dt)
+
+    light_pollution: dict[str, Any] | None = None
+    try:
+        light_pollution = build_light_pollution_panel(
+            conn,
+            latest_dt=latest_dt,
+            current=current_obj,
+            forecast_48h=forecast_48h,
+        )
+    except sqlite3.OperationalError:
+        light_pollution = None
 
     return {
         "generated_at": generated_at,
@@ -1945,6 +1958,7 @@ def build_dashboard_data(conn: sqlite3.Connection) -> dict[str, Any]:
             ],
         },
         "backtest": backtest,
+        "light_pollution": light_pollution,
     }
 
 

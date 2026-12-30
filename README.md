@@ -23,6 +23,14 @@
 - `hko_nine_day_forecasts`：九天天氣預報（`fnd`，含北角海水溫度與顯著降雨概率 PSR）。
 - `v_hourly_model_vs_actual`（SQL View）：自動把小西灣每分鐘實測聚合為逐小時數據，並與 Open-Meteo 模型數值對齊，直接計算 `temp_bias`、`hum_bias`、`pressure_bias`。
 
+### 香港光污染與夜空光學環境（DATA.GOV.HK + 本校氣象站對齊）
+- `hko_visibility_obs`：天文台最新十分鐘平均能見度（`LTMV`，含鄰近的**西灣河**、橫瀾島、中環、赤鱲角）。
+- `epd_aqhi_obs`：環保署全港 18 個一般及路邊監測站每小時空氣質素健康指數（AQHI，含**東區**）。
+- `air_quality_hourly`：Open-Meteo 小西灣座標逐小時 `PM2.5`、`PM10` 與氣溶膠光學厚度（`AOD`）。
+- `hko_astronomy_daily`：天文台每日日出日落（`SRS`）及月出月落（`MRS`）時刻。
+- `hk_light_inventory`：每週自動彙總路政署全港約 14.5 萬支公共街燈空間網格、18 區密度與本校半徑 500m / 1km / 2km 統計，以及數字政策辦公室多功能智慧燈柱摘要。
+- `v_hourly_night_environment`（SQL View）：逐小時對齊本校氣象站實測濕度／風速／雨量、雲量、西灣河能見度、東區 AQHI 及 PM2.5／AOD，支援「夜空與光害環境」互動分頁與微氣候光害研究。
+
 ## 使用方式
 
 ```bash

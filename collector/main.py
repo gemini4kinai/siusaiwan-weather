@@ -292,8 +292,296 @@ def collect_hko(
             logger.error("Failed collecting hko_fnd: %s", exc)
 
 
-def run_backfill(conn: sqlite3.Connection, *, skip_external: bool = False) -> None:
-    """Full initial collection: LHYMSS 8-day + NOAA + Open-Meteo (past 8d + 3d) + HKO."""
+def collect_light_and_env(
+    conn: sqlite3.Connection,
+    *,
+    aq_past_days: int = 2,
+    force_inventory: bool = False,
+) -> None:
+    """Fetch HK Gov open data for light pollution & night-sky optical environment.
+
+    Sources:
+      1. HKO 10-minute mean visibility (LTMV: Sai Wan Ho, Central, CLK, Waglan)
+      2. EPD hourly AQHI across 18 Hong Kong monitoring stations
+      3. Open-Meteo Air Quality (PM2.5, PM10, Aerosol Optical Depth) at Siu Sai Wan
+      4. HKO monthly sunrise/sunset (SRS) & moonrise/moonset (MRS)
+      5. HyD public lamp post inventory & DPO smart lampposts (refreshed every 7 days)
+    """
+    # 1. HKO 10-min Mean Visibility (LTMV)
+    started = time.monotonic()
+    fetched_at = now_hkt_iso()
+    try:
+        vis_payload = external.fetch_json(external.HKO_ENDPOINTS["hko_ltmv"])
+        vis_rows = external.parse_hko_visibility(vis_payload, fetched_at=fetched_at)
+        n_parsed, n_changed = db.upsert_hko_visibility(conn, vis_rows)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="hko_ltmv",
+            status="ok",
+            rows_parsed=n_parsed,
+            rows_changed=n_changed,
+            duration_ms=elapsed_ms,
+        )
+        logger.info(
+            "%-28s | parsed=%5d | upserted=%5d | %4dms",
+            "hko_ltmv",
+            n_parsed,
+            n_changed,
+            elapsed_ms,
+        )
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="hko_ltmv",
+            status="error",
+            rows_parsed=0,
+            rows_changed=0,
+            duration_ms=elapsed_ms,
+            error_msg=str(exc),
+        )
+        logger.error("Failed collecting hko_ltmv: %s", exc)
+
+    # 2. EPD Individual Station AQHI
+    started = time.monotonic()
+    fetched_at = now_hkt_iso()
+    try:
+        aqhi_payload = external.fetch_json(external.EPD_AQHI_INDIVIDUAL_URL)
+        aqhi_rows = external.parse_epd_aqhi(aqhi_payload, fetched_at=fetched_at)
+        n_parsed, n_changed = db.upsert_epd_aqhi(conn, aqhi_rows)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="epd_aqhi",
+            status="ok",
+            rows_parsed=n_parsed,
+            rows_changed=n_changed,
+            duration_ms=elapsed_ms,
+        )
+        logger.info(
+            "%-28s | parsed=%5d | upserted=%5d | %4dms",
+            "epd_aqhi",
+            n_parsed,
+            n_changed,
+            elapsed_ms,
+        )
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="epd_aqhi",
+            status="error",
+            rows_parsed=0,
+            rows_changed=0,
+            duration_ms=elapsed_ms,
+            error_msg=str(exc),
+        )
+        logger.error("Failed collecting epd_aqhi: %s", exc)
+
+    # 3. Open-Meteo Air Quality (PM2.5, PM10, AOD)
+    started = time.monotonic()
+    fetched_at = now_hkt_iso()
+    try:
+        aq_url = external.build_open_meteo_air_quality_url(
+            past_days=aq_past_days, forecast_days=2
+        )
+        aq_payload = external.fetch_json(aq_url)
+        aq_rows = external.parse_open_meteo_air_quality(aq_payload, fetched_at=fetched_at)
+        n_parsed, n_changed = db.upsert_air_quality_hourly(conn, aq_rows)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="open_meteo_aq",
+            status="ok",
+            rows_parsed=n_parsed,
+            rows_changed=n_changed,
+            duration_ms=elapsed_ms,
+        )
+        logger.info(
+            "%-28s | parsed=%5d | upserted=%5d | %4dms",
+            "open_meteo_aq",
+            n_parsed,
+            n_changed,
+            elapsed_ms,
+        )
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="open_meteo_aq",
+            status="error",
+            rows_parsed=0,
+            rows_changed=0,
+            duration_ms=elapsed_ms,
+            error_msg=str(exc),
+        )
+        logger.error("Failed collecting open_meteo_aq: %s", exc)
+
+    # 4. HKO Astronomy (SRS + MRS) — only fetch monthly schedule if today or tomorrow is absent
+    now_dt = datetime.now(HKT)
+    check_dates = [now_dt.date(), (now_dt + timedelta(days=2)).date()]
+    months_needed: set[tuple[int, int]] = set()
+    for d in check_dates:
+        if not db.has_hko_astronomy_for_date(conn, d.isoformat()):
+            months_needed.add((d.year, d.month))
+
+    for year, month in sorted(months_needed):
+        started = time.monotonic()
+        fetched_at = now_hkt_iso()
+        src_name = f"hko_astro_{year}_{month:02d}"
+        try:
+            srs_payload = external.fetch_json(
+                external.build_hko_astronomy_url("SRS", year, month)
+            )
+            mrs_payload = external.fetch_json(
+                external.build_hko_astronomy_url("MRS", year, month)
+            )
+            astro_rows = external.parse_hko_astronomy(
+                srs_payload, mrs_payload, fetched_at=fetched_at
+            )
+            n_parsed, n_changed = db.upsert_hko_astronomy(conn, astro_rows)
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            db.log_fetch(
+                conn,
+                fetched_at=fetched_at,
+                source=src_name,
+                status="ok",
+                rows_parsed=n_parsed,
+                rows_changed=n_changed,
+                duration_ms=elapsed_ms,
+            )
+            logger.info(
+                "%-28s | parsed=%5d | upserted=%5d | %4dms",
+                src_name,
+                n_parsed,
+                n_changed,
+                elapsed_ms,
+            )
+        except Exception as exc:
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            db.log_fetch(
+                conn,
+                fetched_at=fetched_at,
+                source=src_name,
+                status="error",
+                rows_parsed=0,
+                rows_changed=0,
+                duration_ms=elapsed_ms,
+                error_msg=str(exc),
+            )
+            logger.error("Failed collecting %s: %s", src_name, exc)
+
+    # 5. HyD Lamp Post Inventory (~145k rows -> compact JSON summary, refresh weekly)
+    lamp_age = db.get_hk_light_inventory_age_days(conn, "hyd_lamppost_summary")
+    if force_inventory or lamp_age is None or lamp_age >= 7.0:
+        started = time.monotonic()
+        fetched_at = now_hkt_iso()
+        try:
+            csv_text = external.fetch_text(external.HYD_LAMPPOST_CSV_URL, timeout=45)
+            total_cnt, summary = external.parse_hyd_lamppost_summary(
+                csv_text, fetched_at=fetched_at
+            )
+            n_parsed, n_changed = db.upsert_hk_light_inventory(
+                conn,
+                dataset_key="hyd_lamppost_summary",
+                updated_at=fetched_at,
+                record_count=total_cnt,
+                payload_json=json.dumps(summary, ensure_ascii=False),
+            )
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            db.log_fetch(
+                conn,
+                fetched_at=fetched_at,
+                source="hyd_lamppost_csv",
+                status="ok",
+                rows_parsed=n_parsed,
+                rows_changed=n_changed,
+                duration_ms=elapsed_ms,
+            )
+            logger.info(
+                "%-28s | parsed=%5d | upserted=%5d | %4dms",
+                "hyd_lamppost_csv",
+                n_parsed,
+                n_changed,
+                elapsed_ms,
+            )
+        except Exception as exc:
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            db.log_fetch(
+                conn,
+                fetched_at=fetched_at,
+                source="hyd_lamppost_csv",
+                status="error",
+                rows_parsed=0,
+                rows_changed=0,
+                duration_ms=elapsed_ms,
+                error_msg=str(exc),
+            )
+            logger.error("Failed collecting hyd_lamppost_csv: %s", exc)
+
+    # 6. DPO Smart Lampposts Summary (refresh weekly)
+    slp_age = db.get_hk_light_inventory_age_days(conn, "dpo_smart_lamppost_summary")
+    if force_inventory or slp_age is None or slp_age >= 7.0:
+        started = time.monotonic()
+        fetched_at = now_hkt_iso()
+        try:
+            csv_text = external.fetch_text(external.DPO_SMART_LAMPPOST_CSV_URL, timeout=25)
+            total_cnt, summary = external.parse_smart_lamppost_summary(
+                csv_text, fetched_at=fetched_at
+            )
+            n_parsed, n_changed = db.upsert_hk_light_inventory(
+                conn,
+                dataset_key="dpo_smart_lamppost_summary",
+                updated_at=fetched_at,
+                record_count=total_cnt,
+                payload_json=json.dumps(summary, ensure_ascii=False),
+            )
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            db.log_fetch(
+                conn,
+                fetched_at=fetched_at,
+                source="dpo_smart_lamppost_csv",
+                status="ok",
+                rows_parsed=n_parsed,
+                rows_changed=n_changed,
+                duration_ms=elapsed_ms,
+            )
+            logger.info(
+                "%-28s | parsed=%5d | upserted=%5d | %4dms",
+                "dpo_smart_lamppost_csv",
+                n_parsed,
+                n_changed,
+                elapsed_ms,
+            )
+        except Exception as exc:
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            db.log_fetch(
+                conn,
+                fetched_at=fetched_at,
+                source="dpo_smart_lamppost_csv",
+                status="error",
+                rows_parsed=0,
+                rows_changed=0,
+                duration_ms=elapsed_ms,
+                error_msg=str(exc),
+            )
+            logger.error("Failed collecting dpo_smart_lamppost_csv: %s", exc)
+
+
+def run_backfill(
+    conn: sqlite3.Connection,
+    *,
+    skip_external: bool = False,
+    force_inventory: bool = False,
+) -> None:
+    """Full initial collection: LHYMSS 8-day + NOAA + Open-Meteo (past 8d + 3d) + HKO + Light/Env."""
     sources = [
         "downld08.txt",
         "Weather_Summary_LHYMSS.htm",
@@ -310,6 +598,7 @@ def run_backfill(conn: sqlite3.Connection, *, skip_external: bool = False) -> No
     if not skip_external:
         collect_open_meteo(conn, past_days=8, forecast_days=3)
         collect_hko(conn, include_fnd=True)
+        collect_light_and_env(conn, aq_past_days=5, force_inventory=force_inventory)
 
 
 def run_poll(
@@ -319,8 +608,9 @@ def run_poll(
     skip_external: bool = False,
     include_open_meteo: bool = True,
     include_fnd: bool = True,
+    force_inventory: bool = False,
 ) -> None:
-    """Lightweight incremental poll of LHYMSS + HKO + Open-Meteo."""
+    """Lightweight incremental poll of LHYMSS + HKO + Open-Meteo + HK Gov Light/Env."""
     sources = ["downld02.txt", "Weather_Summary_LHYMSS.htm"]
     if include_monthly:
         sources.append("NOAAMO.TXT")
@@ -333,12 +623,21 @@ def run_poll(
         collect_hko(conn, include_fnd=include_fnd)
         if include_open_meteo:
             collect_open_meteo(conn, past_days=0, forecast_days=3)
+        collect_light_and_env(conn, aq_past_days=2, force_inventory=force_inventory)
 
 
-def run_external_only(conn: sqlite3.Connection, *, past_days: int = 0) -> None:
-    """Collect only HKO Open Data and Open-Meteo forecast snapshots."""
+def run_external_only(
+    conn: sqlite3.Connection,
+    *,
+    past_days: int = 0,
+    force_inventory: bool = False,
+) -> None:
+    """Collect only HKO Open Data, Open-Meteo, and HK Gov Light/Env datasets."""
     collect_open_meteo(conn, past_days=past_days, forecast_days=3)
     collect_hko(conn, include_fnd=True)
+    collect_light_and_env(
+        conn, aq_past_days=max(2, min(past_days, 7)), force_inventory=force_inventory
+    )
 
 
 def run_daemon(
@@ -393,16 +692,16 @@ def print_stats(conn: sqlite3.Connection) -> None:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Collect Siu Sai Wan (LHYMSS) + HKO + Open-Meteo weather data into SQLite & CSV."
+        description="Collect Siu Sai Wan (LHYMSS) + HKO + Open-Meteo + HK Gov Light/Env data into SQLite & CSV."
     )
     p.add_argument(
         "--mode",
         choices=["backfill", "poll", "external-only", "daemon"],
         default=None,
         help=(
-            "backfill: 8-day LHYMSS + NOAA + 8-day Open-Meteo + HKO; "
-            "poll: 2-day LHYMSS + live HTML + HKO + Open-Meteo; "
-            "external-only: HKO + Open-Meteo only; "
+            "backfill: 8-day LHYMSS + NOAA + 8-day Open-Meteo + HKO + Light/Env; "
+            "poll: 2-day LHYMSS + live HTML + HKO + Open-Meteo + Light/Env; "
+            "external-only: HKO + Open-Meteo + Light/Env only; "
             "daemon: continuous polite polling loop"
         ),
     )
@@ -415,7 +714,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--skip-external",
         action="store_true",
-        help="Skip HKO and Open-Meteo API calls (collect LHYMSS only).",
+        help="Skip HKO, Open-Meteo, and HK Gov Light/Env API calls (collect LHYMSS only).",
+    )
+    p.add_argument(
+        "--refresh-inventory",
+        action="store_true",
+        help="Force refreshing weekly HK Gov lamp post and smart lamppost inventory snapshots.",
     )
     p.add_argument(
         "--interval",
@@ -467,11 +771,24 @@ def main(argv: list[str] | None = None) -> int:
     conn = db.connect(args.db)
     try:
         if args.mode == "backfill":
-            run_backfill(conn, skip_external=args.skip_external)
+            run_backfill(
+                conn,
+                skip_external=args.skip_external,
+                force_inventory=args.refresh_inventory,
+            )
         elif args.mode == "poll":
-            run_poll(conn, include_monthly=True, skip_external=args.skip_external)
+            run_poll(
+                conn,
+                include_monthly=True,
+                skip_external=args.skip_external,
+                force_inventory=args.refresh_inventory,
+            )
         elif args.mode == "external-only":
-            run_external_only(conn, past_days=args.past_days)
+            run_external_only(
+                conn,
+                past_days=args.past_days,
+                force_inventory=args.refresh_inventory,
+            )
         elif args.mode == "daemon":
             run_daemon(
                 conn,

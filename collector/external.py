@@ -6,17 +6,22 @@ Coordinates target Lingnan Hang Yee Memorial Secondary School (Siu Sai Wan):
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import logging
+import math
+import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 HKT = timezone(timedelta(hours=8))
-USER_AGENT = "SiuSaiWanWeatherCollector/1.1 (+polite-weather-research)"
+USER_AGENT = "SiuSaiWanWeatherCollector/1.2 (+polite-weather-and-light-research)"
 
 SIU_SAI_WAN_LAT = 22.2644
 SIU_SAI_WAN_LON = 114.2498
@@ -26,6 +31,57 @@ HKO_ENDPOINTS: dict[str, str] = {
     "hko_flw": "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=flw&lang=tc",
     "hko_fnd": "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=fnd&lang=tc",
     "hko_warnsum": "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=tc",
+    "hko_ltmv": "https://data.weather.gov.hk/weatherAPI/opendata/opendata.php?dataType=LTMV&lang=tc&rformat=json",
+}
+
+EPD_AQHI_INDIVIDUAL_URL = "https://dashboard.data.gov.hk/api/aqhi-individual?format=json"
+HYD_LAMPPOST_CSV_URL = "https://plis.hyd.gov.hk/datagovhk/plis/lamppost_tc.csv"
+DPO_SMART_LAMPPOST_CSV_URL = (
+    "https://www.digitalpolicy.gov.hk/open_data/smart_lampposts/"
+    "summary_of_functions_on_smart_lampposts.csv"
+)
+
+# Official Hong Kong 18-district land areas (km^2, Lands Department)
+HK_DISTRICT_AREA_KM2: dict[str, float] = {
+    "中西區": 12.55,
+    "灣仔": 10.64,
+    "東區": 18.13,
+    "南區": 38.84,
+    "油尖旺": 6.99,
+    "深水埗": 9.36,
+    "九龍城": 10.02,
+    "黃大仙": 9.30,
+    "觀塘": 11.27,
+    "葵青": 23.34,
+    "荃灣": 61.94,
+    "屯門": 82.89,
+    "元朗": 138.46,
+    "北區": 136.61,
+    "大埔": 136.15,
+    "沙田": 68.71,
+    "西貢": 129.65,
+    "離島": 176.97,
+}
+
+EPD_STATION_META: dict[str, tuple[str, str]] = {
+    "Central/Western": ("中西區", "general"),
+    "Southern": ("南區", "general"),
+    "Eastern": ("東區", "general"),
+    "Kwun Tong": ("觀塘", "general"),
+    "Sham Shui Po": ("深水埗", "general"),
+    "Kwai Chung": ("葵涌", "general"),
+    "Tsuen Wan": ("荃灣", "general"),
+    "Tseung Kwan O": ("將軍澳", "general"),
+    "Yuen Long": ("元朗", "general"),
+    "Tuen Mun": ("屯門", "general"),
+    "Tung Chung": ("東涌", "general"),
+    "Tai Po": ("大埔", "general"),
+    "Sha Tin": ("沙田", "general"),
+    "North": ("北區", "general"),
+    "Tap Mun": ("塔門", "general"),
+    "Causeway Bay": ("銅鑼灣", "roadside"),
+    "Central": ("中環", "roadside"),
+    "Mong Kok": ("旺角", "roadside"),
 }
 
 OPEN_METEO_HOURLY_VARS = [
@@ -353,3 +409,407 @@ def parse_hko_fnd(payload: dict[str, Any], *, fetched_at: str) -> list[dict[str,
             }
         )
     return rows
+
+
+# =============================================================================
+# Light Pollution & Night-Sky Optical Environment Open Data Fetchers / Parsers
+# =============================================================================
+
+def fetch_text(url: str, timeout: int = 35, retries: int = 3) -> str:
+    """Fetch UTF-8 text (e.g. CSV) from an HTTP endpoint with polite retries."""
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/csv,text/plain,*/*",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8-sig", errors="replace")
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_err = exc
+            if attempt < retries:
+                sleep_s = 2 ** attempt
+                logger.warning(
+                    "Text fetch failed (%d/%d) for %s: %s; retrying in %ds",
+                    attempt,
+                    retries,
+                    url,
+                    exc,
+                    sleep_s,
+                )
+                time.sleep(sleep_s)
+    raise RuntimeError(f"Failed to fetch text from {url} after {retries} attempts: {last_err}")
+
+
+def build_hko_astronomy_url(data_type: str, year: int, month: int) -> str:
+    """Build HKO SRS (sunrise/sunset) or MRS (moonrise/moonset) monthly JSON URL."""
+    params = urllib.parse.urlencode(
+        {
+            "dataType": data_type,
+            "rformat": "json",
+            "year": year,
+            "month": month,
+        }
+    )
+    return f"https://data.weather.gov.hk/weatherAPI/opendata/opendata.php?{params}"
+
+
+def build_open_meteo_air_quality_url(past_days: int = 2, forecast_days: int = 2) -> str:
+    """Build Open-Meteo Air Quality URL for Siu Sai Wan (PM2.5, PM10, AOD, dust)."""
+    params = urllib.parse.urlencode(
+        {
+            "latitude": SIU_SAI_WAN_LAT,
+            "longitude": SIU_SAI_WAN_LON,
+            "hourly": "pm2_5,pm10,aerosol_optical_depth,dust",
+            "timezone": "Asia/Hong_Kong",
+            "past_days": past_days,
+            "forecast_days": forecast_days,
+        }
+    )
+    return f"https://air-quality-api.open-meteo.com/v1/air-quality?{params}"
+
+
+def parse_hko_visibility(payload: dict[str, Any], *, fetched_at: str) -> list[dict[str, Any]]:
+    """Parse HKO LTMV JSON rows into normalized visibility observations."""
+    rows: list[dict[str, Any]] = []
+    for item in payload.get("data") or []:
+        if not isinstance(item, list) or len(item) < 3:
+            continue
+        raw_dt = str(item[0] or "").strip()
+        station = str(item[1] or "").strip()
+        raw_val = str(item[2] or "").strip()
+        if not station or len(raw_dt) < 12:
+            continue
+        try:
+            dt = datetime(
+                int(raw_dt[0:4]),
+                int(raw_dt[4:6]),
+                int(raw_dt[6:8]),
+                int(raw_dt[8:10]),
+                int(raw_dt[10:12]),
+                tzinfo=HKT,
+            )
+            recorded_at = dt.isoformat()
+        except ValueError:
+            recorded_at = fetched_at
+
+        vis_km: float | None = None
+        m = re.search(r"(\d+(?:\.\d+)?)", raw_val)
+        if m:
+            num = float(m.group(1))
+            if "米" in raw_val and "公里" not in raw_val:
+                vis_km = round(num / 1000.0, 2)
+            else:
+                vis_km = round(num, 2)
+
+        rows.append(
+            {
+                "recorded_at": recorded_at,
+                "station": station,
+                "visibility_km": vis_km,
+                "raw_text": raw_val,
+                "fetched_at": fetched_at,
+            }
+        )
+    return rows
+
+
+def parse_epd_aqhi(payload: list[dict[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
+    """Parse EPD individual station AQHI JSON array into normalized rows."""
+    rows: list[dict[str, Any]] = []
+    if not isinstance(payload, list):
+        return rows
+    for item in payload:
+        station = str(item.get("station") or "").strip()
+        if not station:
+            continue
+        raw_dt = str(item.get("publish_date") or "").strip()
+        try:
+            dt = datetime.fromisoformat(raw_dt)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=HKT)
+            recorded_at = dt.isoformat()
+        except ValueError:
+            recorded_at = fetched_at
+
+        raw_aqhi = item.get("aqhi")
+        aqhi_text = str(raw_aqhi if raw_aqhi is not None else "").strip()
+        aqhi_int: int | None = None
+        if aqhi_text == "10+":
+            aqhi_int = 11
+        else:
+            try:
+                aqhi_int = int(aqhi_text)
+            except ValueError:
+                aqhi_int = None
+
+        station_zh, station_type = EPD_STATION_META.get(station, (station, "general"))
+        rows.append(
+            {
+                "recorded_at": recorded_at,
+                "station": station,
+                "station_zh": station_zh,
+                "station_type": station_type,
+                "aqhi": aqhi_int,
+                "aqhi_text": aqhi_text or "--",
+                "health_risk": str(item.get("health_risk") or "").strip(),
+                "fetched_at": fetched_at,
+            }
+        )
+    return rows
+
+
+def parse_open_meteo_air_quality(
+    payload: dict[str, Any], *, fetched_at: str
+) -> list[dict[str, Any]]:
+    """Parse Open-Meteo Air Quality hourly payload for Siu Sai Wan."""
+    hourly = payload.get("hourly") or {}
+    times = hourly.get("time") or []
+    pm25 = hourly.get("pm2_5") or [None] * len(times)
+    pm10 = hourly.get("pm10") or [None] * len(times)
+    aod = hourly.get("aerosol_optical_depth") or [None] * len(times)
+    dust = hourly.get("dust") or [None] * len(times)
+
+    rows: list[dict[str, Any]] = []
+    for i, raw_t in enumerate(times):
+        try:
+            target_dt = datetime.fromisoformat(str(raw_t)).replace(tzinfo=HKT)
+        except ValueError:
+            continue
+        rows.append(
+            {
+                "target_time": target_dt.isoformat(),
+                "pm2_5": pm25[i] if i < len(pm25) else None,
+                "pm10": pm10[i] if i < len(pm10) else None,
+                "aerosol_optical_depth": aod[i] if i < len(aod) else None,
+                "dust": dust[i] if i < len(dust) else None,
+                "fetched_at": fetched_at,
+            }
+        )
+    return rows
+
+
+def parse_hko_astronomy(
+    srs_payload: dict[str, Any] | None,
+    mrs_payload: dict[str, Any] | None,
+    *,
+    fetched_at: str,
+) -> list[dict[str, Any]]:
+    """Merge HKO monthly SRS (sun) and MRS (moon) JSON payloads by YYYY-MM-DD."""
+    by_date: dict[str, dict[str, Any]] = {}
+
+    for row in (srs_payload or {}).get("data") or []:
+        if not isinstance(row, list) or len(row) < 4:
+            continue
+        d = str(row[0] or "").strip()
+        if not d:
+            continue
+        rec = by_date.setdefault(
+            d,
+            {
+                "obs_date": d,
+                "sunrise": None,
+                "sun_transit": None,
+                "sunset": None,
+                "moonrise": None,
+                "moon_transit": None,
+                "moonset": None,
+                "fetched_at": fetched_at,
+            },
+        )
+        rec["sunrise"] = str(row[1] or "").strip() or None
+        rec["sun_transit"] = str(row[2] or "").strip() or None
+        rec["sunset"] = str(row[3] or "").strip() or None
+
+    for row in (mrs_payload or {}).get("data") or []:
+        if not isinstance(row, list) or len(row) < 4:
+            continue
+        d = str(row[0] or "").strip()
+        if not d:
+            continue
+        rec = by_date.setdefault(
+            d,
+            {
+                "obs_date": d,
+                "sunrise": None,
+                "sun_transit": None,
+                "sunset": None,
+                "moonrise": None,
+                "moon_transit": None,
+                "moonset": None,
+                "fetched_at": fetched_at,
+            },
+        )
+        rec["moonrise"] = str(row[1] or "").strip() or None
+        rec["moon_transit"] = str(row[2] or "").strip() or None
+        rec["moonset"] = str(row[3] or "").strip() or None
+
+    return [by_date[k] for k in sorted(by_date)]
+
+
+def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    earth_r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2.0) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2.0) ** 2
+    return 2.0 * earth_r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+
+
+def parse_hyd_lamppost_summary(
+    csv_text: str, *, fetched_at: str
+) -> tuple[int, dict[str, Any]]:
+    """Aggregate ~145k Highways Dept public lamp posts into compact district + grid stats."""
+    # Fixed Hong Kong bounding box for compact 2D spatial density grid
+    lat_min, lat_max = 22.19, 22.56
+    lon_min, lon_max = 113.84, 114.38
+    cols, rows = 54, 37
+
+    total = 0
+    district_counts: Counter[str] = Counter()
+    near_streets: Counter[str] = Counter()
+    near_500 = 0
+    near_1000 = 0
+    near_2000 = 0
+    grid_counts: dict[tuple[int, int], int] = defaultdict(int)
+
+    for rec in csv.DictReader(io.StringIO(csv_text)):
+        total += 1
+        district = (rec.get("地區") or "其他").strip() or "其他"
+        district_counts[district] += 1
+        loc_name = (rec.get("位置") or "").strip()
+        try:
+            lat = float(rec["緯度"])
+            lon = float(rec["經度"])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        if lat_min <= lat <= lat_max and lon_min <= lon <= lon_max:
+            cx = min(cols - 1, max(0, int((lon - lon_min) / (lon_max - lon_min) * cols)))
+            # Row 0 = north (lat_max) for direct SVG top-down rendering
+            ry = min(rows - 1, max(0, int((lat_max - lat) / (lat_max - lat_min) * rows)))
+            grid_counts[(cx, ry)] += 1
+
+        dist_m = _haversine_m(SIU_SAI_WAN_LAT, SIU_SAI_WAN_LON, lat, lon)
+        if dist_m <= 2000.0:
+            near_2000 += 1
+            if dist_m <= 1000.0:
+                near_1000 += 1
+                if loc_name:
+                    near_streets[loc_name] += 1
+                if dist_m <= 500.0:
+                    near_500 += 1
+
+    districts_list: list[dict[str, Any]] = []
+    for d_name, cnt in district_counts.items():
+        area = HK_DISTRICT_AREA_KM2.get(d_name)
+        if area is None:
+            continue
+        districts_list.append(
+            {
+                "district": d_name,
+                "count": cnt,
+                "area_km2": area,
+                "density_per_km2": round(cnt / area, 1),
+            }
+        )
+    districts_list.sort(key=lambda x: x["density_per_km2"], reverse=True)
+
+    # Circle area = pi * r^2
+    area_500 = math.pi * (0.5 ** 2)
+    area_1000 = math.pi * (1.0 ** 2)
+    area_2000 = math.pi * (2.0 ** 2)
+
+    station_col = round((SIU_SAI_WAN_LON - lon_min) / (lon_max - lon_min) * cols, 2)
+    station_row = round((lat_max - SIU_SAI_WAN_LAT) / (lat_max - lat_min) * rows, 2)
+
+    max_cell = max(grid_counts.values()) if grid_counts else 1
+    cells = [[c, r, v] for (c, r), v in sorted(grid_counts.items())]
+
+    summary = {
+        "updated_at": fetched_at,
+        "source": "香港路政署・街燈位置資料（DATA.GOV.HK）",
+        "total_lampposts": total,
+        "other_unassigned_count": district_counts.get("其他", 0),
+        "siusaiwan_nearby": {
+            "within_500m": near_500,
+            "density_500m_per_km2": round(near_500 / area_500, 1),
+            "within_1km": near_1000,
+            "density_1km_per_km2": round(near_1000 / area_1000, 1),
+            "within_2km": near_2000,
+            "density_2km_per_km2": round(near_2000 / area_2000, 1),
+            "top_streets_1km": [
+                {"street": st, "count": c} for st, c in near_streets.most_common(6)
+            ],
+        },
+        "districts": districts_list,
+        "grid": {
+            "cols": cols,
+            "rows": rows,
+            "lat_min": lat_min,
+            "lat_max": lat_max,
+            "lon_min": lon_min,
+            "lon_max": lon_max,
+            "max_cell": max_cell,
+            "station_col": station_col,
+            "station_row": station_row,
+            "cells": cells,
+        },
+    }
+    return total, summary
+
+
+def parse_smart_lamppost_summary(
+    csv_text: str, *, fetched_at: str
+) -> tuple[int, dict[str, Any]]:
+    """Aggregate Digital Policy Office Multi-functional Smart Lampposts CSV."""
+    total = 0
+    meteo_count = 0
+    traffic_count = 0
+    wifi_count = 0
+    positioning_count = 0
+    nearest_dist_km: float | None = None
+    nearest_loc: str | None = None
+
+    for rec in csv.DictReader(io.StringIO(csv_text)):
+        total += 1
+        for key, val in rec.items():
+            if not key or str(val or "").strip().upper() != "Y":
+                continue
+            k_low = key.lower()
+            if "meteorological" in k_low:
+                meteo_count += 1
+            elif "traffic" in k_low:
+                traffic_count += 1
+            elif "wi-fi" in k_low:
+                wifi_count += 1
+            elif "bluetooth" in k_low:
+                positioning_count += 1
+
+        try:
+            lat = float(rec.get("Latitude") or "")
+            lon = float(rec.get("Longitude") or "")
+            d_km = _haversine_m(SIU_SAI_WAN_LAT, SIU_SAI_WAN_LON, lat, lon) / 1000.0
+            if nearest_dist_km is None or d_km < nearest_dist_km:
+                nearest_dist_km = round(d_km, 2)
+                nearest_loc = (rec.get("Location / Road Segment") or "").strip() or None
+        except ValueError:
+            pass
+
+    summary = {
+        "updated_at": fetched_at,
+        "source": "香港數字政策辦公室・多功能智慧燈柱功能總覽（DATA.GOV.HK）",
+        "total_smart_lampposts": total,
+        "with_meteo_sensors": meteo_count,
+        "with_traffic_sensors": traffic_count,
+        "with_bluetooth_beacon": positioning_count,
+        "with_free_wifi": wifi_count,
+        "nearest_to_siusaiwan_km": nearest_dist_km,
+        "nearest_location": nearest_loc,
+    }
+    return total, summary
+

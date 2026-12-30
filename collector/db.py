@@ -249,12 +249,69 @@ CREATE TABLE IF NOT EXISTS observations_hourly (
 CREATE TABLE IF NOT EXISTS fetch_logs (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     fetched_at   TEXT NOT NULL,
-    source       TEXT NOT NULL,
-    status       TEXT NOT NULL,          -- ok / error
+    source       TEXT NOT NULL,          -- ok / error
+    status       TEXT NOT NULL,
     rows_parsed  INTEGER NOT NULL DEFAULT 0,
     rows_changed INTEGER NOT NULL DEFAULT 0,
     duration_ms  INTEGER NOT NULL DEFAULT 0,
     error_msg    TEXT
+);
+
+-- HKO 10-minute mean visibility (LTMV: Central, Chek Lap Kok, Sai Wan Ho, Waglan Island)
+CREATE TABLE IF NOT EXISTS hko_visibility_obs (
+    recorded_at   TEXT NOT NULL,         -- ISO 8601 +08:00
+    station       TEXT NOT NULL,         -- e.g. 西灣河, 中環, 赤鱲角, 橫瀾島
+    visibility_km REAL,                  -- numeric km
+    raw_text      TEXT NOT NULL,
+    fetched_at    TEXT NOT NULL,
+    PRIMARY KEY (recorded_at, station)
+);
+
+CREATE INDEX IF NOT EXISTS idx_hko_vis_station ON hko_visibility_obs (station, recorded_at);
+
+-- EPD hourly Air Quality Health Index (AQHI) across 18 Hong Kong monitoring stations
+CREATE TABLE IF NOT EXISTS epd_aqhi_obs (
+    recorded_at  TEXT NOT NULL,          -- ISO 8601 +08:00
+    station      TEXT NOT NULL,          -- English station name from EPD API
+    station_zh   TEXT NOT NULL,          -- Traditional Chinese station name
+    station_type TEXT NOT NULL,          -- general / roadside
+    aqhi         INTEGER,                -- 1..10, 11 represents 10+
+    aqhi_text    TEXT NOT NULL,
+    health_risk  TEXT NOT NULL,          -- Low / Moderate / High / Very High / Serious
+    fetched_at   TEXT NOT NULL,
+    PRIMARY KEY (recorded_at, station)
+);
+
+CREATE INDEX IF NOT EXISTS idx_epd_aqhi_station ON epd_aqhi_obs (station, recorded_at);
+
+-- Open-Meteo hourly air quality & aerosol optical depth at Siu Sai Wan (22.2644, 114.2498)
+CREATE TABLE IF NOT EXISTS air_quality_hourly (
+    target_time           TEXT PRIMARY KEY, -- ISO 8601 +08:00
+    pm2_5                 REAL,             -- ug/m^3
+    pm10                  REAL,             -- ug/m^3
+    aerosol_optical_depth REAL,             -- AOD 550nm (dimensionless)
+    dust                  REAL,             -- ug/m^3
+    fetched_at            TEXT NOT NULL
+);
+
+-- HKO daily sunrise/sunset (SRS) and moonrise/moonset (MRS)
+CREATE TABLE IF NOT EXISTS hko_astronomy_daily (
+    obs_date     TEXT PRIMARY KEY,       -- YYYY-MM-DD
+    sunrise      TEXT,                   -- HH:MM
+    sun_transit  TEXT,                   -- HH:MM
+    sunset       TEXT,                   -- HH:MM
+    moonrise     TEXT,                   -- HH:MM
+    moon_transit TEXT,                   -- HH:MM
+    moonset      TEXT,                   -- HH:MM
+    fetched_at   TEXT NOT NULL
+);
+
+-- Compact aggregated JSON snapshots of large static HK Gov lighting open datasets
+CREATE TABLE IF NOT EXISTS hk_light_inventory (
+    dataset_key  TEXT PRIMARY KEY,       -- hyd_lamppost_summary / dpo_smart_lamppost_summary
+    updated_at   TEXT NOT NULL,
+    record_count INTEGER NOT NULL DEFAULT 0,
+    payload_json TEXT NOT NULL
 );
 """
 
@@ -404,6 +461,51 @@ LEFT JOIN best_ecmwf e
     ON a.hour_ts = e.target_time AND e.rn = 1
 LEFT JOIN best_extra x
     ON a.hour_ts = x.target_time AND x.rn = 1;
+
+-- Aligned hourly view combining Siu Sai Wan weather with night-sky optical/light-pollution factors
+DROP VIEW IF EXISTS v_hourly_night_environment;
+CREATE VIEW v_hourly_night_environment AS
+WITH vis_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        ROUND(AVG(visibility_km), 1) AS swh_visibility_km
+    FROM hko_visibility_obs
+    WHERE station = '西灣河'
+    GROUP BY substr(recorded_at, 1, 13)
+),
+aqhi_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        MAX(aqhi) AS eastern_aqhi,
+        MAX(health_risk) AS eastern_health_risk
+    FROM epd_aqhi_obs
+    WHERE station = 'Eastern'
+    GROUP BY substr(recorded_at, 1, 13)
+)
+SELECT
+    m.hour_ts,
+    CASE
+        WHEN CAST(substr(m.hour_ts, 12, 2) AS INTEGER) >= 18
+          OR CAST(substr(m.hour_ts, 12, 2) AS INTEGER) < 6 THEN 1
+        ELSE 0
+    END AS is_night_hour,
+    m.actual_temp,
+    m.actual_hum,
+    m.actual_barometer,
+    m.actual_rain,
+    m.actual_wind_speed,
+    m.actual_solar_rad,
+    m.cloud_cover,
+    v.swh_visibility_km,
+    q.eastern_aqhi,
+    q.eastern_health_risk,
+    aq.pm2_5,
+    aq.pm10,
+    aq.aerosol_optical_depth
+FROM v_hourly_model_vs_actual m
+LEFT JOIN vis_hourly v ON m.hour_ts = v.hour_ts
+LEFT JOIN aqhi_hourly q ON m.hour_ts = q.hour_ts
+LEFT JOIN air_quality_hourly aq ON m.hour_ts = aq.target_time;
 """
 
 OPEN_METEO_EXTRA_COLUMNS: list[tuple[str, str]] = [
@@ -878,6 +980,172 @@ def upsert_hko_nine_day_forecasts(
     return len(rows_list), conn.total_changes - before
 
 
+def upsert_hko_visibility(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update HKO 10-minute mean visibility observations."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO hko_visibility_obs (
+        recorded_at, station, visibility_km, raw_text, fetched_at
+    ) VALUES (
+        :recorded_at, :station, :visibility_km, :raw_text, :fetched_at
+    )
+    ON CONFLICT(recorded_at, station) DO UPDATE SET
+        visibility_km = excluded.visibility_km,
+        raw_text      = excluded.raw_text,
+        fetched_at    = excluded.fetched_at
+    WHERE hko_visibility_obs.visibility_km IS NOT excluded.visibility_km
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_epd_aqhi(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update EPD hourly AQHI observations."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO epd_aqhi_obs (
+        recorded_at, station, station_zh, station_type,
+        aqhi, aqhi_text, health_risk, fetched_at
+    ) VALUES (
+        :recorded_at, :station, :station_zh, :station_type,
+        :aqhi, :aqhi_text, :health_risk, :fetched_at
+    )
+    ON CONFLICT(recorded_at, station) DO UPDATE SET
+        station_zh   = excluded.station_zh,
+        station_type = excluded.station_type,
+        aqhi         = excluded.aqhi,
+        aqhi_text    = excluded.aqhi_text,
+        health_risk  = excluded.health_risk,
+        fetched_at   = excluded.fetched_at
+    WHERE
+        epd_aqhi_obs.aqhi IS NOT excluded.aqhi OR
+        epd_aqhi_obs.health_risk IS NOT excluded.health_risk
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_air_quality_hourly(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update Open-Meteo hourly PM2.5 / PM10 / AOD readings for Siu Sai Wan."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO air_quality_hourly (
+        target_time, pm2_5, pm10, aerosol_optical_depth, dust, fetched_at
+    ) VALUES (
+        :target_time, :pm2_5, :pm10, :aerosol_optical_depth, :dust, :fetched_at
+    )
+    ON CONFLICT(target_time) DO UPDATE SET
+        pm2_5                 = excluded.pm2_5,
+        pm10                  = excluded.pm10,
+        aerosol_optical_depth = excluded.aerosol_optical_depth,
+        dust                  = excluded.dust,
+        fetched_at            = excluded.fetched_at
+    WHERE
+        air_quality_hourly.pm2_5 IS NOT excluded.pm2_5 OR
+        air_quality_hourly.aerosol_optical_depth IS NOT excluded.aerosol_optical_depth
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_hko_astronomy(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update HKO daily sunrise/sunset and moonrise/moonset schedule."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO hko_astronomy_daily (
+        obs_date, sunrise, sun_transit, sunset,
+        moonrise, moon_transit, moonset, fetched_at
+    ) VALUES (
+        :obs_date, :sunrise, :sun_transit, :sunset,
+        :moonrise, :moon_transit, :moonset, :fetched_at
+    )
+    ON CONFLICT(obs_date) DO UPDATE SET
+        sunrise      = COALESCE(excluded.sunrise, hko_astronomy_daily.sunrise),
+        sun_transit  = COALESCE(excluded.sun_transit, hko_astronomy_daily.sun_transit),
+        sunset       = COALESCE(excluded.sunset, hko_astronomy_daily.sunset),
+        moonrise     = COALESCE(excluded.moonrise, hko_astronomy_daily.moonrise),
+        moon_transit = COALESCE(excluded.moon_transit, hko_astronomy_daily.moon_transit),
+        moonset      = COALESCE(excluded.moonset, hko_astronomy_daily.moonset),
+        fetched_at   = excluded.fetched_at
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_hk_light_inventory(
+    conn: sqlite3.Connection,
+    *,
+    dataset_key: str,
+    updated_at: str,
+    record_count: int,
+    payload_json: str,
+) -> tuple[int, int]:
+    """Insert or update a compact aggregated snapshot of HK Gov lighting open data."""
+    before = conn.total_changes
+    sql = """
+    INSERT INTO hk_light_inventory (dataset_key, updated_at, record_count, payload_json)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(dataset_key) DO UPDATE SET
+        updated_at   = excluded.updated_at,
+        record_count = excluded.record_count,
+        payload_json = excluded.payload_json
+    """
+    with conn:
+        conn.execute(sql, (dataset_key, updated_at, record_count, payload_json))
+    return record_count, conn.total_changes - before
+
+
+def get_hk_light_inventory_age_days(
+    conn: sqlite3.Connection, dataset_key: str
+) -> float | None:
+    """Return age in days of a stored lighting inventory snapshot, or None if absent."""
+    row = conn.execute(
+        "SELECT updated_at FROM hk_light_inventory WHERE dataset_key = ?",
+        (dataset_key,),
+    ).fetchone()
+    if not row or not row["updated_at"]:
+        return None
+    try:
+        dt = datetime.fromisoformat(row["updated_at"])
+        now = datetime.now(dt.tzinfo or timezone(timedelta(hours=8)))
+        return (now - dt).total_seconds() / 86400.0
+    except ValueError:
+        return None
+
+
+def has_hko_astronomy_for_date(conn: sqlite3.Connection, obs_date: str) -> bool:
+    """Return True if sunrise/sunset and moon schedule are already stored for obs_date."""
+    row = conn.execute(
+        "SELECT sunrise, sunset FROM hko_astronomy_daily WHERE obs_date = ?",
+        (obs_date,),
+    ).fetchone()
+    return bool(row and row["sunrise"] and row["sunset"])
+
+
 def log_fetch(
     conn: sqlite3.Connection,
     *,
@@ -922,7 +1190,12 @@ def export_tables_to_csv(conn: sqlite3.Connection, export_dir: Path) -> list[Pat
         ("hko_regional_obs", "recorded_at ASC, metric ASC, place ASC"),
         ("hko_local_forecasts", "update_time ASC"),
         ("hko_nine_day_forecasts", "update_time ASC, forecast_date ASC"),
+        ("hko_visibility_obs", "recorded_at ASC, station ASC"),
+        ("epd_aqhi_obs", "recorded_at ASC, station ASC"),
+        ("air_quality_hourly", "target_time ASC"),
+        ("hko_astronomy_daily", "obs_date ASC"),
         ("v_hourly_model_vs_actual", "hour_ts ASC"),
+        ("v_hourly_night_environment", "hour_ts ASC"),
     ]
     written: list[Path] = []
     for name, order_clause in exports:
@@ -994,6 +1267,18 @@ def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
     hko_fnd_row = conn.execute(
         "SELECT COUNT(*) AS cnt, MAX(update_time) AS max_ts FROM hko_nine_day_forecasts"
     ).fetchone()
+    vis_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, MAX(recorded_at) AS max_ts FROM hko_visibility_obs"
+    ).fetchone()
+    aqhi_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, MAX(recorded_at) AS max_ts FROM epd_aqhi_obs"
+    ).fetchone()
+    aq_hourly_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, MIN(target_time) AS min_ts, MAX(target_time) AS max_ts FROM air_quality_hourly"
+    ).fetchone()
+    inv_rows = conn.execute(
+        "SELECT dataset_key, updated_at, record_count FROM hk_light_inventory"
+    ).fetchall()
     bias_row = conn.execute(
         """
         SELECT
@@ -1022,6 +1307,10 @@ def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
         "hko_regional_obs": dict(hko_obs_row) if hko_obs_row else {},
         "hko_local_forecasts": dict(hko_flw_row) if hko_flw_row else {},
         "hko_nine_day_forecasts": dict(hko_fnd_row) if hko_fnd_row else {},
+        "hko_visibility_obs": dict(vis_row) if vis_row else {},
+        "epd_aqhi_obs": dict(aqhi_row) if aqhi_row else {},
+        "air_quality_hourly": dict(aq_hourly_row) if aq_hourly_row else {},
+        "hk_light_inventory": [dict(r) for r in inv_rows],
         "siusaiwan_vs_open_meteo_bias": dict(bias_row) if bias_row else {},
     }
 
@@ -1113,9 +1402,21 @@ def prune_and_archive(
             (cutoff_1min,),
         ).rowcount
 
-        # 4. Prune high-frequency HKO regional obs older than keep_hko_obs_days
+        # 4. Prune high-frequency HKO regional obs & optical env obs older than keep_hko_obs_days
         pruned_hko = conn.execute(
             "DELETE FROM hko_regional_obs WHERE recorded_at < ?",
+            (cutoff_hko,),
+        ).rowcount
+        pruned_vis = conn.execute(
+            "DELETE FROM hko_visibility_obs WHERE recorded_at < ?",
+            (cutoff_hko,),
+        ).rowcount
+        pruned_aqhi = conn.execute(
+            "DELETE FROM epd_aqhi_obs WHERE recorded_at < ?",
+            (cutoff_hko,),
+        ).rowcount
+        pruned_aq = conn.execute(
+            "DELETE FROM air_quality_hourly WHERE target_time < ?",
             (cutoff_hko,),
         ).rowcount
 
@@ -1125,7 +1426,7 @@ def prune_and_archive(
             (cutoff_logs,),
         ).rowcount
 
-    total_pruned = pruned_1min + pruned_om + pruned_hko + pruned_logs
+    total_pruned = pruned_1min + pruned_om + pruned_hko + pruned_vis + pruned_aqhi + pruned_aq + pruned_logs
     if total_pruned > 0:
         conn.execute("VACUUM")
     conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -1135,5 +1436,8 @@ def prune_and_archive(
         "pruned_1min": pruned_1min,
         "pruned_open_meteo": pruned_om,
         "pruned_hko_obs": pruned_hko,
+        "pruned_visibility": pruned_vis,
+        "pruned_aqhi": pruned_aqhi,
+        "pruned_air_quality": pruned_aq,
         "pruned_fetch_logs": pruned_logs,
     }
