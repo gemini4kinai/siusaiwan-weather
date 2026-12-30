@@ -1,26 +1,26 @@
 {
-  "generated_at": "2026-12-30T15:57:46+08:00",
+  "generated_at": "2026-12-30T15:58:40+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 32635,
+    "observations_1min_count": 32636,
     "paired_hours_count": 544
   },
   "current": {
-    "observed_at": "2026-12-30T15:55:00+08:00",
+    "observed_at": "2026-12-30T15:56:00+08:00",
     "temp_out": 19.2,
-    "heat_index": 19.9,
+    "heat_index": 20.1,
     "wind_chill": 19.2,
     "humidity_out": 90,
     "dew_point": 17.5,
     "dew_point_spread": 1.7,
     "moisture_label": "偏潮濕",
-    "barometer_raw": 1015.6,
-    "barometer_msl": 1014.6,
-    "barometer_delta_3h": -2.4,
+    "barometer_raw": 1015.8,
+    "barometer_msl": 1014.8,
+    "barometer_delta_3h": -2.2,
     "wind_dir": null,
     "wind_dir_zh": "無風",
     "wind_dir_deg": null,
@@ -30,7 +30,7 @@
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
-    "solar_rad": 79,
+    "solar_rad": 74,
     "uv_index": 0.5,
     "today_high_temp": 19.4,
     "today_high_temp_time": "15:01",
@@ -62,7 +62,7 @@
   "monthly_records": {
     "month": "2026-12",
     "month_label": "2026 年 12 月",
-    "obs_count": 32635,
+    "obs_count": 32636,
     "min_temp_c": 9.1,
     "min_temp_at": "12/27 07:38",
     "max_temp_c": 26.1,
@@ -78,20 +78,20 @@
   "nowcast": {
     "zambretti": {
       "z_score": 15,
-      "pressure_msl_calibrated": 1014.6,
+      "pressure_msl_calibrated": 1014.8,
       "summary": "天氣反覆，或有陣雨",
       "trend": {
         "code": "falling_fast",
         "label": "快速下降",
         "arrow": "↓↓",
-        "delta_3h": -2.4
+        "delta_3h": -2.2
       }
     },
     "solar_drop": {
       "active": false,
       "is_daytime": true,
       "label": "日照變化正常",
-      "recent_15m_avg": 93.9,
+      "recent_15m_avg": 94.1,
       "past_60m_peak": 188.0
     },
     "rain_risk": {
@@ -103,7 +103,7 @@
       "intensity_range": "0 mm/hr",
       "intensity_desc": "暫無明顯降雨訊號，適合戶外活動",
       "reasons": [
-        "過去 3 小時氣壓急跌 2.4 hPa"
+        "過去 3 小時氣壓急跌 2.2 hPa"
       ],
       "tips": [
         "🌤️ 未來數小時六大模式降雨風險偏低，適合散步或戶外活動。",
@@ -536,7 +536,7 @@
       "actual_barometer": 1015.95,
       "actual_rain": 0.0,
       "actual_wind_speed": 0.0,
-      "actual_solar_rad": 108.9
+      "actual_solar_rad": 108.2
     }
   ],
   "forecast_48h": [
