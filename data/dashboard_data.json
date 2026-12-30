@@ -1,26 +1,26 @@
 {
-  "generated_at": "2026-12-30T18:14:19+08:00",
+  "generated_at": "2026-12-30T19:00:54+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 32772,
+    "observations_1min_count": 32818,
     "paired_hours_count": 547
   },
   "current": {
-    "observed_at": "2026-12-30T18:12:00+08:00",
+    "observed_at": "2026-12-30T18:58:00+08:00",
     "temp_out": 19.1,
-    "heat_index": 19.8,
+    "heat_index": 19.9,
     "wind_chill": 19.1,
     "humidity_out": 91,
     "dew_point": 17.6,
     "dew_point_spread": 1.5,
     "moisture_label": "極潮濕／易起霧",
-    "barometer_raw": 1016.0,
-    "barometer_msl": 1015.0,
-    "barometer_delta_3h": -0.1,
+    "barometer_raw": 1016.4,
+    "barometer_msl": 1015.4,
+    "barometer_delta_3h": 0.7,
     "wind_dir": null,
     "wind_dir_zh": "無風",
     "wind_dir_deg": null,
@@ -62,7 +62,7 @@
   "monthly_records": {
     "month": "2026-12",
     "month_label": "2026 年 12 月",
-    "obs_count": 32772,
+    "obs_count": 32818,
     "min_temp_c": 9.1,
     "min_temp_at": "12/27 07:38",
     "max_temp_c": 26.1,
@@ -77,14 +77,14 @@
   },
   "nowcast": {
     "zambretti": {
-      "z_score": 5,
-      "pressure_msl_calibrated": 1015.0,
-      "summary": "大致天晴，或有零星驟雨",
+      "z_score": 7,
+      "pressure_msl_calibrated": 1015.4,
+      "summary": "大致良好，短暫或有微雨",
       "trend": {
-        "code": "steady",
-        "label": "平穩",
-        "arrow": "→",
-        "delta_3h": -0.1
+        "code": "rising",
+        "label": "緩慢上升",
+        "arrow": "↗",
+        "delta_3h": 0.7
       }
     },
     "solar_drop": {
@@ -156,7 +156,7 @@
     "warnings": [],
     "warnsum": {},
     "local_forecast": {
-      "update_time": "2026-12-30T17:45:00+08:00",
+      "update_time": "2026-12-30T18:45:00+08:00",
       "period": "本港地區今晚及明日天氣預測",
       "general_situation": "現時影響廣東沿岸的偏東氣流正逐漸緩和。同時，一道廣闊雲帶覆蓋華南。",
       "desc": "大致多雲，有一兩陣雨，部分地區能見度較低。明日最低氣溫約19度，日間短暫時間有陽光及溫暖，最高氣溫約24度。吹和緩偏東風，明晚轉吹北風，風勢間中清勁。",
@@ -530,10 +530,10 @@
     {
       "time": "2026-12-30T18:00:00+08:00",
       "hour_label": "12/30 18:00",
-      "actual_temp": 19.1,
+      "actual_temp": 19.08,
       "model_temp": 19.0,
-      "actual_hum": 90.5,
-      "actual_barometer": 1015.93,
+      "actual_hum": 90.9,
+      "actual_barometer": 1016.16,
       "actual_rain": 0.0,
       "actual_wind_speed": 0.0,
       "actual_solar_rad": 0.0
@@ -677,7 +677,7 @@
       "ensemble_spread_c": 1.16,
       "temp_adjustment": 0.4,
       "model_hum": 93.0,
-      "corrected_hum": 98,
+      "corrected_hum": 97,
       "raw_precip_prob": 0.0,
       "precip_prob": 0,
       "rain": 0.0,
@@ -1492,8 +1492,8 @@
       "gfs_cal": 21.2,
       "jma_temp": 22.5,
       "jma_cal": 22.4,
-      "ensemble_std_c": 0.51,
-      "ensemble_spread_c": 1.96,
+      "ensemble_std_c": 0.5,
+      "ensemble_spread_c": 1.95,
       "temp_adjustment": 0.8,
       "model_hum": 95.0,
       "corrected_hum": 100,
@@ -2518,7 +2518,7 @@
         "label": "偏東／東南海洋海風",
         "samples": 206,
         "effective_weight": 123.0,
-        "temp_adj_c": -0.34,
+        "temp_adj_c": -0.35,
         "hum_adj_pct": -2.0
       },
       {
@@ -2756,7 +2756,7 @@
       "stargazing_score": 30,
       "stargazing_level": "poor",
       "stargazing_label": "欠佳（受雲霧或強光散射影響）",
-      "estimated_nsb_mag": 16.0,
+      "estimated_nsb_mag": 15.99,
       "bortle_reference": "Bortle 9 級（雲霧反射強化市區光害）",
       "breakdown": {
         "cloud_reflection": {
@@ -2770,9 +2770,9 @@
           "value_pct": 91
         },
         "aerosol_visibility": {
-          "score": 8.4,
+          "score": 8.8,
           "max": 25,
-          "visibility_km": 17.0,
+          "visibility_km": 16.0,
           "eastern_aqhi": 4,
           "aod": 0.2,
           "pm2_5": 20.8
@@ -2799,8 +2799,8 @@
       "charter_lights_off": "23:00",
       "moon_phase": {
         "age_days": 21.0,
-        "phase_fraction": 0.71,
-        "illumination_pct": 62.3,
+        "phase_fraction": 0.712,
+        "illumination_pct": 62.0,
         "label": "下弦月",
         "icon": "🌗"
       },
@@ -2817,31 +2817,31 @@
       "is_post_charter": true
     },
     "visibility": {
-      "updated_at": "2026-12-30T18:00:00+08:00",
-      "sai_wan_ho_km": 17.0,
+      "updated_at": "2026-12-30T18:50:00+08:00",
+      "sai_wan_ho_km": 16.0,
       "stations": [
         {
           "station": "西灣河",
-          "visibility_km": 17.0,
-          "raw_text": "17 公里",
+          "visibility_km": 16.0,
+          "raw_text": "16 公里",
           "is_nearest": true
         },
         {
           "station": "橫瀾島",
-          "visibility_km": 22.0,
-          "raw_text": "22 公里",
+          "visibility_km": 25.0,
+          "raw_text": "25 公里",
           "is_nearest": false
         },
         {
           "station": "中環",
-          "visibility_km": 13.0,
-          "raw_text": "13 公里",
+          "visibility_km": 12.0,
+          "raw_text": "12 公里",
           "is_nearest": false
         },
         {
           "station": "赤鱲角",
-          "visibility_km": 7.0,
-          "raw_text": "7 公里",
+          "visibility_km": 8.0,
+          "raw_text": "8 公里",
           "is_nearest": false
         }
       ]
@@ -2850,7 +2850,7 @@
       "aqhi_updated_at": "2026-12-30T17:30:00+08:00",
       "eastern_aqhi": 4,
       "eastern_risk_zh": "中",
-      "siusaiwan_pm2_5": 21.6,
+      "siusaiwan_pm2_5": 18.6,
       "siusaiwan_pm2_5_source": "環保署東區實測",
       "siusaiwan_pm10": 25.7,
       "siusaiwan_aod": 0.2,
@@ -3049,8 +3049,8 @@
         "pm2_5": 22.6,
         "aod": 0.19,
         "precip_prob": 0,
-        "scattering_index": 67,
-        "stargazing_score": 32,
+        "scattering_index": 68,
+        "stargazing_score": 31,
         "estimated_nsb_mag": 16.02
       },
       {
@@ -3064,9 +3064,9 @@
         "pm2_5": 22.7,
         "aod": 0.18,
         "precip_prob": 0,
-        "scattering_index": 65,
-        "stargazing_score": 34,
-        "estimated_nsb_mag": 16.14
+        "scattering_index": 66,
+        "stargazing_score": 33,
+        "estimated_nsb_mag": 16.13
       },
       {
         "time": "2026-12-30T21:00:00+08:00",
@@ -3090,7 +3090,7 @@
         "is_night": true,
         "is_post_charter": false,
         "cloud_cover": 51.0,
-        "humidity": 98,
+        "humidity": 97,
         "pm2_5": 20.6,
         "aod": 0.19,
         "precip_prob": 0,
@@ -3726,41 +3726,32 @@
         "time": "2026-12-30T18:00:00+08:00",
         "hour_label": "12/30 18:00",
         "is_night": true,
-        "actual_hum": 90.5,
+        "actual_hum": 90.9,
         "cloud_cover": 100.0,
-        "swh_visibility_km": 17.0,
+        "swh_visibility_km": 16.5,
         "eastern_aqhi": null,
-        "epd_pm2_5": null,
+        "epd_pm2_5": 18.6,
         "pm2_5": 20.8,
         "aod": 0.2,
-        "cwb_sky_luma": 127.86,
-        "vpb_sky_luma": 171.41
+        "cwb_sky_luma": 108.43,
+        "vpb_sky_luma": 148.59
       }
     ],
     "backtest_verification": {
       "pm25_verification": {
-        "paired_hours": 26,
-        "evaluated_hours": 24,
-        "aq_snapshot_runs": 4,
-        "latest_epd_at": "2026-12-30T17:00:00+08:00",
-        "latest_epd_pm2_5": 21.6,
-        "latest_epd_pm10": 36.8,
-        "latest_epd_no2": 56.2,
-        "latest_epd_o3": 71.3,
-        "raw_mae_ugm3": 10.72,
-        "calibrated_mae_ugm3": 2.66,
-        "improvement_pct": 75.2,
-        "mean_model_bias_ugm3": 7.8,
+        "paired_hours": 27,
+        "evaluated_hours": 25,
+        "aq_snapshot_runs": 5,
+        "latest_epd_at": "2026-12-30T18:00:00+08:00",
+        "latest_epd_pm2_5": 18.6,
+        "latest_epd_pm10": 34.8,
+        "latest_epd_no2": 52.5,
+        "latest_epd_o3": 78.6,
+        "raw_mae_ugm3": 10.38,
+        "calibrated_mae_ugm3": 2.72,
+        "improvement_pct": 73.8,
+        "mean_model_bias_ugm3": 7.6,
         "series_24h": [
-          {
-            "time": "2026-12-29T18:00:00+08:00",
-            "hour_label": "18:00",
-            "day_hour_label": "12/29 18:00",
-            "epd_pm2_5": 16.4,
-            "model_pm2_5": 29.7,
-            "calibrated_pm2_5": 19.2,
-            "actual_hum": 83.4
-          },
           {
             "time": "2026-12-29T19:00:00+08:00",
             "hour_label": "19:00",
@@ -3967,53 +3958,62 @@
             "model_pm2_5": 19.3,
             "calibrated_pm2_5": 23.9,
             "actual_hum": 90.0
+          },
+          {
+            "time": "2026-12-30T18:00:00+08:00",
+            "hour_label": "18:00",
+            "day_hour_label": "12/30 18:00",
+            "epd_pm2_5": 18.6,
+            "model_pm2_5": 20.8,
+            "calibrated_pm2_5": 22.8,
+            "actual_hum": 90.9
           }
         ]
       },
       "sky_cameras": {
-        "total_frames": 16,
-        "night_frames": 4,
+        "total_frames": 20,
+        "night_frames": 8,
         "night_hours": 1,
         "cameras": [
           {
             "camera_code": "CWB",
             "camera_zh": "清水灣",
-            "recorded_at": "2026-12-30T18:10:00+08:00",
+            "recorded_at": "2026-12-30T18:55:00+08:00",
             "is_night": true,
-            "sky_luma_median": 127.86,
-            "sky_luma_p90": 130.43,
-            "rb_ratio": 0.936,
-            "sky_std": 3.11
+            "sky_luma_median": 89.0,
+            "sky_luma_p90": 112.43,
+            "rb_ratio": 1.037,
+            "sky_std": 17.21
           },
           {
             "camera_code": "VPB",
             "camera_zh": "太平山",
-            "recorded_at": "2026-12-30T18:10:00+08:00",
+            "recorded_at": "2026-12-30T18:55:00+08:00",
             "is_night": true,
-            "sky_luma_median": 171.41,
-            "sky_luma_p90": 175.92,
-            "rb_ratio": 0.975,
-            "sky_std": 4.8
+            "sky_luma_median": 125.77,
+            "sky_luma_p90": 140.14,
+            "rb_ratio": 1.015,
+            "sky_std": 13.06
           },
           {
             "camera_code": "WGL",
             "camera_zh": "橫瀾島",
-            "recorded_at": "2026-12-30T18:11:00+08:00",
+            "recorded_at": "2026-12-30T18:56:00+08:00",
             "is_night": true,
-            "sky_luma_median": 161.7,
-            "sky_luma_p90": 191.24,
-            "rb_ratio": 1.044,
-            "sky_std": 16.57
+            "sky_luma_median": 138.22,
+            "sky_luma_p90": 159.56,
+            "rb_ratio": 1.083,
+            "sky_std": 22.53
           },
           {
             "camera_code": "CP1",
             "camera_zh": "中環碼頭",
-            "recorded_at": "2026-12-30T18:10:00+08:00",
+            "recorded_at": "2026-12-30T18:55:00+08:00",
             "is_night": true,
-            "sky_luma_median": 144.64,
-            "sky_luma_p90": 147.29,
-            "rb_ratio": 0.995,
-            "sky_std": 2.66
+            "sky_luma_median": 85.28,
+            "sky_luma_p90": 108.56,
+            "rb_ratio": 1.118,
+            "sky_std": 16.6
           }
         ],
         "charter_23_effect": {
@@ -4024,9 +4024,9 @@
         }
       },
       "optical_proxies": {
-        "grass_temp_c": 15.8,
-        "grass_recorded_at": "2026-12-30T18:00:00+08:00",
-        "radiative_cooling_delta_c": 3.2,
+        "grass_temp_c": 15.2,
+        "grass_recorded_at": "2026-12-30T18:50:00+08:00",
+        "radiative_cooling_delta_c": 3.8,
         "radiative_cooling_label": "晴朗強輻射冷卻（雲層薄／少雲）",
         "diffuse_fraction": 0.89,
         "diffuse_fraction_pct": 89,
@@ -4037,7 +4037,7 @@
         {
           "key": "epd_pm25",
           "label": "東區 PM2.5 實測 vs. 模型對照",
-          "samples": 26,
+          "samples": 27,
           "target": 168,
           "unit": "小時",
           "status": "已啟用因果回測"
@@ -4045,7 +4045,7 @@
         {
           "key": "sky_cameras",
           "label": "天文台夜景天空光度（4 站）",
-          "samples": 4,
+          "samples": 8,
           "target": 240,
           "unit": "幀夜景",
           "status": "今晚入夜起自動累積"
@@ -4053,7 +4053,7 @@
         {
           "key": "visibility",
           "label": "西灣河 10 分鐘實測能見度",
-          "samples": 7,
+          "samples": 8,
           "target": 288,
           "unit": "筆實測",
           "status": "持續每 10 分鐘入庫"
@@ -4061,7 +4061,7 @@
         {
           "key": "grass_temp",
           "label": "夜間草溫輻射冷卻（雲量代理）",
-          "samples": 6,
+          "samples": 9,
           "target": 120,
           "unit": "筆實測",
           "status": "每日 17:00–08:00 自動收集"
@@ -8370,7 +8370,7 @@
     "insights": [
       "雲層偏厚（雲量約 100%），市區向上溢散的人造燈光易經雲底反射，令小西灣夜空明顯變亮。",
       "本校氣象站錄得相對濕度 91%（偏潮濕），水氣會增強大氣米氏散射，使市區光害穹頂更明顯。",
-      "鄰近的西灣河站 10 分鐘平均能見度達 17 公里，大氣光學透明度良好。",
+      "鄰近的西灣河站 10 分鐘平均能見度達 16 公里，大氣光學透明度良好。",
       "環保署東區 AQHI 為 4，小西灣氣溶膠光學厚度（AOD）約 0.20，可同步追蹤懸浮粒子對夜空散射的貢獻。",
       "今夜推算最佳低光害散射時段：12/31 01:00（觀星評分 51/100）；晚上 23:00《戶外燈光約章》熄燈後背景人造光通常進一步下降。"
     ]
