@@ -516,7 +516,9 @@ def build_light_pollution_panel(
     for r in conn.execute(
         """
         SELECT hour_ts, is_night_hour, actual_temp, actual_hum, actual_wind_speed,
-               cloud_cover, swh_visibility_km, eastern_aqhi, pm2_5, aerosol_optical_depth
+               cloud_cover, swh_visibility_km, eastern_aqhi,
+               epd_eastern_pm2_5, model_pm2_5, aerosol_optical_depth,
+               cwb_sky_luma, vpb_sky_luma, kp_grass_temp, kp_diffuse_fraction
         FROM v_hourly_night_environment
         ORDER BY hour_ts DESC
         LIMIT 24
@@ -532,13 +534,19 @@ def build_light_pollution_panel(
                 "cloud_cover": r["cloud_cover"],
                 "swh_visibility_km": r["swh_visibility_km"],
                 "eastern_aqhi": r["eastern_aqhi"],
-                "pm2_5": _round_or_none(r["pm2_5"], 1),
+                "epd_pm2_5": _round_or_none(r["epd_eastern_pm2_5"], 1),
+                "pm2_5": _round_or_none(r["model_pm2_5"], 1),
                 "aod": _round_or_none(r["aerosol_optical_depth"], 2),
+                "cwb_sky_luma": r["cwb_sky_luma"],
+                "vpb_sky_luma": r["vpb_sky_luma"],
             }
         )
     paired_history.reverse()
 
-    # 8. HK Gov Static/Weekly Lighting Inventories (HyD Lamp Posts + DPO Smart Lampposts)
+    # 8. Continuous Ground-Truth & Causal Backtest Verification Panel
+    backtest_verification = _build_optical_backtest(conn, latest_dt)
+
+    # 9. HK Gov Static/Weekly Lighting Inventories (HyD Lamp Posts + DPO Smart Lampposts)
     lampposts: dict[str, Any] | None = None
     smart_lampposts: dict[str, Any] | None = None
     for row in conn.execute(
@@ -552,6 +560,10 @@ def build_light_pollution_panel(
             lampposts = parsed
         elif row["dataset_key"] == "dpo_smart_lamppost_summary":
             smart_lampposts = parsed
+
+    # Prefer official EPD Eastern PM2.5 when available for display alongside Open-Meteo AOD
+    latest_epd_pm25 = (backtest_verification.get("pm25_verification") or {}).get("latest_epd_pm2_5")
+    display_pm25 = latest_epd_pm25 if latest_epd_pm25 is not None else (_round_or_none(cur_aq["pm2_5"], 1) if cur_aq else None)
 
     insights = _build_insights(
         current_eval=current_eval,
@@ -578,14 +590,301 @@ def build_light_pollution_panel(
             "aqhi_updated_at": aqhi_updated_at,
             "eastern_aqhi": eastern_aqhi,
             "eastern_risk_zh": eastern_risk_zh,
-            "siusaiwan_pm2_5": _round_or_none(cur_aq["pm2_5"], 1) if cur_aq else None,
+            "siusaiwan_pm2_5": display_pm25,
+            "siusaiwan_pm2_5_source": "環保署東區實測" if latest_epd_pm25 is not None else "Open-Meteo 模型",
             "siusaiwan_pm10": _round_or_none(cur_aq["pm10"], 1) if cur_aq else None,
             "siusaiwan_aod": _round_or_none(cur_aq["aerosol_optical_depth"], 2) if cur_aq else None,
             "stations": aqhi_stations,
         },
         "timeline_24h": timeline_24h,
         "paired_history_24h": paired_history,
+        "backtest_verification": backtest_verification,
         "lamppost_inventory": lampposts,
         "smart_lamppost_inventory": smart_lampposts,
         "insights": insights,
     }
+
+
+def _build_optical_backtest(
+    conn: sqlite3.Connection, latest_dt: datetime
+) -> dict[str, Any]:
+    """Build PM2.5 causal backtest, HKO sky camera photometry & grass/solar optical proxies."""
+    # A. EPD Eastern actual PM2.5 vs Open-Meteo model PM2.5 (strict causal rolling bias calibration)
+    paired_rows = conn.execute(
+        """
+        SELECT hour_ts, epd_eastern_pm2_5, model_pm2_5, actual_hum, actual_wind_speed
+        FROM v_hourly_night_environment
+        WHERE epd_eastern_pm2_5 IS NOT NULL AND model_pm2_5 IS NOT NULL
+        ORDER BY hour_ts ASC
+        """
+    ).fetchall()
+
+    latest_epd_row = conn.execute(
+        """
+        SELECT recorded_at, pm2_5, pm10, no2, o3
+        FROM epd_pollutant_obs
+        WHERE station = 'Eastern'
+        ORDER BY recorded_at DESC
+        LIMIT 1
+        """
+    ).fetchone()
+
+    snap_runs_row = conn.execute(
+        "SELECT COUNT(DISTINCT issued_hour) AS runs FROM air_quality_forecast_snapshots"
+    ).fetchone()
+
+    series: list[dict[str, Any]] = []
+    raw_errs: list[float] = []
+    cal_errs: list[float] = []
+    signed_biases: list[float] = []  # actual - model
+
+    ewma_ratio = 1.0
+    last_actual: float | None = None
+    alpha = 0.40  # ~2-hour exponential memory for rapid boundary-layer adaptation
+
+    for i, r in enumerate(paired_rows):
+        actual = float(r["epd_eastern_pm2_5"])
+        model = float(r["model_pm2_5"])
+        signed_err = actual - model
+        raw_err = abs(signed_err)
+
+        # Strictly causal: predict hour i using ONLY past observations (<= i-1)
+        if i >= 2 and last_actual is not None:
+            ratio_pred = model * _clamp(ewma_ratio, 0.35, 1.8)
+            cal_pred = max(0.0, 0.55 * last_actual + 0.45 * ratio_pred)
+            raw_errs.append(raw_err)
+            cal_errs.append(abs(actual - cal_pred))
+        else:
+            cal_pred = model
+
+        # Update causal state AFTER scoring hour i
+        obs_ratio = actual / max(3.0, model)
+        ewma_ratio = obs_ratio if i == 0 else (alpha * obs_ratio + (1.0 - alpha) * ewma_ratio)
+        last_actual = actual
+        signed_biases.append(signed_err)
+        dt_h = datetime.fromisoformat(r["hour_ts"])
+        series.append(
+            {
+                "time": r["hour_ts"],
+                "hour_label": dt_h.strftime("%H:%M"),
+                "day_hour_label": dt_h.strftime("%m/%d %H:%M"),
+                "epd_pm2_5": round(actual, 1),
+                "model_pm2_5": round(model, 1),
+                "calibrated_pm2_5": round(cal_pred, 1),
+                "actual_hum": r["actual_hum"],
+            }
+        )
+
+    raw_mae = round(sum(raw_errs) / len(raw_errs), 2) if raw_errs else None
+    cal_mae = round(sum(cal_errs) / len(cal_errs), 2) if cal_errs else None
+    imp_pct = (
+        round((raw_mae - cal_mae) / raw_mae * 100.0, 1)
+        if raw_mae and cal_mae is not None and raw_mae > 0
+        else None
+    )
+    mean_model_bias = (
+        round(-sum(signed_biases) / len(signed_biases), 2) if signed_biases else None
+    )
+
+    pm25_verification = {
+        "paired_hours": len(paired_rows),
+        "evaluated_hours": len(cal_errs),
+        "aq_snapshot_runs": int(snap_runs_row["runs"]) if snap_runs_row else 0,
+        "latest_epd_at": latest_epd_row["recorded_at"] if latest_epd_row else None,
+        "latest_epd_pm2_5": _round_or_none(latest_epd_row["pm2_5"], 1) if latest_epd_row else None,
+        "latest_epd_pm10": _round_or_none(latest_epd_row["pm10"], 1) if latest_epd_row else None,
+        "latest_epd_no2": _round_or_none(latest_epd_row["no2"], 1) if latest_epd_row else None,
+        "latest_epd_o3": _round_or_none(latest_epd_row["o3"], 1) if latest_epd_row else None,
+        "raw_mae_ugm3": raw_mae,
+        "calibrated_mae_ugm3": cal_mae,
+        "improvement_pct": imp_pct,
+        "mean_model_bias_ugm3": mean_model_bias,
+        "series_24h": series[-24:],
+    }
+
+    # B. HKO Weather Camera Upper-Sky Photometry (CWB, VPB, WGL, CP1)
+    cam_latest: list[dict[str, Any]] = []
+    for code, zh_name in (("CWB", "清水灣"), ("VPB", "太平山"), ("WGL", "橫瀾島"), ("CP1", "中環碼頭")):
+        row = conn.execute(
+            """
+            SELECT recorded_at, camera_code, camera_zh, is_night,
+                   sky_luma_mean, sky_luma_median, sky_luma_p90, rb_ratio, sky_std
+            FROM hko_sky_camera_obs
+            WHERE camera_code = ?
+            ORDER BY recorded_at DESC
+            LIMIT 1
+            """,
+            (code,),
+        ).fetchone()
+        if row:
+            cam_latest.append(
+                {
+                    "camera_code": row["camera_code"],
+                    "camera_zh": row["camera_zh"],
+                    "recorded_at": row["recorded_at"],
+                    "is_night": bool(row["is_night"]),
+                    "sky_luma_median": row["sky_luma_median"],
+                    "sky_luma_p90": row["sky_luma_p90"],
+                    "rb_ratio": row["rb_ratio"],
+                    "sky_std": row["sky_std"],
+                }
+            )
+
+    cam_stats = conn.execute(
+        """
+        SELECT
+            COUNT(*) AS total_frames,
+            SUM(CASE WHEN is_night = 1 THEN 1 ELSE 0 END) AS night_frames,
+            COUNT(DISTINCT CASE WHEN is_night = 1 THEN substr(recorded_at, 1, 13) END) AS night_hours
+        FROM hko_sky_camera_obs
+        """
+    ).fetchone()
+
+    # 23:00 Outdoor Lighting Charter drop check on urban-facing cameras (CWB & VPB)
+    charter_row = conn.execute(
+        """
+        SELECT
+            AVG(CASE WHEN CAST(substr(recorded_at, 12, 2) AS INTEGER) BETWEEN 19 AND 22 THEN sky_luma_median END) AS pre_23,
+            AVG(CASE WHEN CAST(substr(recorded_at, 12, 2) AS INTEGER) IN (23, 0, 1, 2, 3) THEN sky_luma_median END) AS post_23,
+            SUM(CASE WHEN CAST(substr(recorded_at, 12, 2) AS INTEGER) BETWEEN 19 AND 22 THEN 1 ELSE 0 END) AS pre_n,
+            SUM(CASE WHEN CAST(substr(recorded_at, 12, 2) AS INTEGER) IN (23, 0, 1, 2, 3) THEN 1 ELSE 0 END) AS post_n
+        FROM hko_sky_camera_obs
+        WHERE is_night = 1 AND camera_code IN ('CWB', 'VPB')
+        """
+    ).fetchone()
+
+    charter_effect: dict[str, Any] = {
+        "evaluated": False,
+        "pre_23_luma": None,
+        "post_23_luma": None,
+        "drop_pct": None,
+    }
+    if charter_row and charter_row["pre_23"] and charter_row["post_23"] and charter_row["pre_n"] >= 3 and charter_row["post_n"] >= 3:
+        pre_v = float(charter_row["pre_23"])
+        post_v = float(charter_row["post_23"])
+        charter_effect = {
+            "evaluated": True,
+            "pre_23_luma": round(pre_v, 1),
+            "post_23_luma": round(post_v, 1),
+            "drop_pct": round((pre_v - post_v) / max(1.0, pre_v) * 100.0, 1),
+        }
+
+    sky_cameras = {
+        "total_frames": int(cam_stats["total_frames"] or 0) if cam_stats else 0,
+        "night_frames": int(cam_stats["night_frames"] or 0) if cam_stats else 0,
+        "night_hours": int(cam_stats["night_hours"] or 0) if cam_stats else 0,
+        "cameras": cam_latest,
+        "charter_23_effect": charter_effect,
+    }
+
+    # C. HKO Grass Temperature (Night Radiative Cooling) & Direct/Diffuse Solar Radiation
+    grass_row = conn.execute(
+        """
+        SELECT recorded_at, station, value
+        FROM hko_optical_obs
+        WHERE metric = 'grass_temp' AND station = '京士柏'
+        ORDER BY recorded_at DESC
+        LIMIT 1
+        """
+    ).fetchone()
+    kp_air_row = conn.execute(
+        """
+        SELECT recorded_at, value
+        FROM hko_regional_obs
+        WHERE metric = 'temperature' AND place IN ('京士柏', '香港天文台')
+        ORDER BY recorded_at DESC
+        LIMIT 1
+        """
+    ).fetchone()
+
+    grass_delta: float | None = None
+    grass_sky_label = "日間暫無草溫（17:00–08:00 自動收集）"
+    if grass_row and kp_air_row and grass_row["value"] is not None:
+        grass_delta = round(float(kp_air_row["value"]) - float(grass_row["value"]), 1)
+        if grass_delta >= 3.0:
+            grass_sky_label = "晴朗強輻射冷卻（雲層薄／少雲）"
+        elif grass_delta >= 1.5:
+            grass_sky_label = "中等冷卻（局部薄雲）"
+        else:
+            grass_sky_label = "微弱冷卻（雲層較厚、光害反射強）"
+
+    diff_row = conn.execute(
+        """
+        SELECT recorded_at, station, value
+        FROM hko_optical_obs
+        WHERE metric = 'diffuse_fraction' AND station = '京士柏'
+        ORDER BY recorded_at DESC
+        LIMIT 1
+        """
+    ).fetchone()
+    diff_val = float(diff_row["value"]) if diff_row and diff_row["value"] is not None else None
+    if diff_val is None:
+        diff_label = "夜間無日照漫射量度"
+    elif diff_val <= 0.30:
+        diff_label = "晴朗直射為主（大氣通透）"
+    elif diff_val <= 0.65:
+        diff_label = "局部雲層或輕微氣溶膠散射"
+    else:
+        diff_label = "雲層／煙霞漫射為主"
+
+    optical_proxies = {
+        "grass_temp_c": _round_or_none(grass_row["value"], 1) if grass_row else None,
+        "grass_recorded_at": grass_row["recorded_at"] if grass_row else None,
+        "radiative_cooling_delta_c": grass_delta,
+        "radiative_cooling_label": grass_sky_label,
+        "diffuse_fraction": _round_or_none(diff_val, 2),
+        "diffuse_fraction_pct": int(round(diff_val * 100)) if diff_val is not None else None,
+        "diffuse_recorded_at": diff_row["recorded_at"] if diff_row else None,
+        "diffuse_label": diff_label,
+    }
+
+    # D. Backtest Readiness Accumulation Counters
+    vis_cnt = conn.execute(
+        "SELECT COUNT(*) FROM hko_visibility_obs WHERE station = '西灣河'"
+    ).fetchone()[0]
+    grass_cnt = conn.execute(
+        "SELECT COUNT(*) FROM hko_optical_obs WHERE metric = 'grass_temp'"
+    ).fetchone()[0]
+
+    readiness = [
+        {
+            "key": "epd_pm25",
+            "label": "東區 PM2.5 實測 vs. 模型對照",
+            "samples": len(paired_rows),
+            "target": 168,
+            "unit": "小時",
+            "status": "已啟用因果回測" if len(cal_errs) >= 6 else "累積中",
+        },
+        {
+            "key": "sky_cameras",
+            "label": "天文台夜景天空光度（4 站）",
+            "samples": sky_cameras["night_frames"],
+            "target": 240,
+            "unit": "幀夜景",
+            "status": "已啟用分析" if sky_cameras["night_frames"] >= 24 else "今晚入夜起自動累積",
+        },
+        {
+            "key": "visibility",
+            "label": "西灣河 10 分鐘實測能見度",
+            "samples": int(vis_cnt),
+            "target": 288,
+            "unit": "筆實測",
+            "status": "持續每 10 分鐘入庫",
+        },
+        {
+            "key": "grass_temp",
+            "label": "夜間草溫輻射冷卻（雲量代理）",
+            "samples": int(grass_cnt),
+            "target": 120,
+            "unit": "筆實測",
+            "status": "每日 17:00–08:00 自動收集",
+        },
+    ]
+
+    return {
+        "pm25_verification": pm25_verification,
+        "sky_cameras": sky_cameras,
+        "optical_proxies": optical_proxies,
+        "readiness": readiness,
+    }
+

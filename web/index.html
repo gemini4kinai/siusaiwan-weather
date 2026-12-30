@@ -495,6 +495,55 @@
             <div class="aqhi-grid" id="lp-aqhi-grid"></div>
           </article>
         </section>
+
+        <!-- 第五列：持續大數據預估與因果回測驗證（EPD 24h PM2.5 + 天文台夜景光度 + 草溫/漫射代理） -->
+        <section class="two-col-row">
+          <article class="card" aria-label="東區 PM2.5 實測對照與嚴格因果回測">
+            <div class="card-head">
+              <div>
+                <h2>東區 PM2.5 實測驗證（嚴格因果回測）</h2>
+                <p class="card-sub">環保署東區每小時實測對比 Open-Meteo 原始與因果去偏預估</p>
+              </div>
+              <span class="improve-pill tabular" id="lp-pm25-improve-pill">--</span>
+            </div>
+
+            <div class="pm25-kpi-row" id="lp-pm25-kpi-row"></div>
+
+            <div class="chart-legend" style="margin-top:10px">
+              <span class="legend-item"><span class="legend-swatch" style="background:#0268b3"></span>環保署東區實測 PM2.5</span>
+              <span class="legend-item"><span class="legend-swatch dashed"></span>Open-Meteo 原始預估</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#059669"></span>因果去偏校正值</span>
+            </div>
+
+            <div class="chart-canvas-wrap compact-chart">
+              <div id="lp-pm25-chart-svg" class="svg-host"></div>
+              <div id="lp-pm25-tooltip" class="chart-tooltip hidden"></div>
+            </div>
+            <p class="backtest-footnote" id="lp-pm25-footnote"></p>
+          </article>
+
+          <article class="card" aria-label="天文台天空攝影光度與大氣光學回測庫">
+            <div class="card-head">
+              <div>
+                <h2>天文台天空光度監測與回測資料庫</h2>
+                <p class="card-sub">每 10 分鐘只擷取上方純天空像素光度（不存圖），自動累積夜景回測樣本</p>
+              </div>
+              <span class="subtle-tag tabular" id="lp-cam-count-tag">-- 幀</span>
+            </div>
+
+            <div class="cam-grid" id="lp-cam-grid"></div>
+
+            <div class="optical-proxy-row" id="lp-optical-proxy-row"></div>
+
+            <div class="readiness-box">
+              <div class="readiness-head">
+                <strong>光害回測大數據持續累積狀態</strong>
+                <span class="tabular" id="lp-charter-effect-tag">23:00 約章跌幅：入夜累積中</span>
+              </div>
+              <div class="readiness-list" id="lp-readiness-list"></div>
+            </div>
+          </article>
+        </section>
       </div>
     </main>
 

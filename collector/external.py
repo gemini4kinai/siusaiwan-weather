@@ -7,21 +7,24 @@ Coordinates target Lingnan Hang Yee Memorial Secondary School (Siu Sai Wan):
 from __future__ import annotations
 
 import csv
+import email.utils
 import io
 import json
 import logging
 import math
 import re
+import statistics
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 HKT = timezone(timedelta(hours=8))
-USER_AGENT = "SiuSaiWanWeatherCollector/1.2 (+polite-weather-and-light-research)"
+USER_AGENT = "SiuSaiWanWeatherCollector/1.3 (+polite-weather-and-light-research)"
 
 SIU_SAI_WAN_LAT = 22.2644
 SIU_SAI_WAN_LON = 114.2498
@@ -35,6 +38,19 @@ HKO_ENDPOINTS: dict[str, str] = {
 }
 
 EPD_AQHI_INDIVIDUAL_URL = "https://dashboard.data.gov.hk/api/aqhi-individual?format=json"
+EPD_24H_POLLUTANT_XML_URL = "https://www.aqhi.gov.hk/epd/ddata/html/out/24pc_Eng.xml"
+HKO_GRASS_TEMP_CSV_URL = (
+    "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_1min_grass_uc.csv"
+)
+HKO_SOLAR_RAD_CSV_URL = (
+    "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_1min_solar_uc.csv"
+)
+HKO_SKY_CAMERAS: list[tuple[str, str, str]] = [
+    ("CWB", "清水灣", "https://www.hko.gov.hk/wxinfo/aws/hko_mica/cwb/latest_CWB.jpg"),
+    ("VPB", "太平山", "https://www.hko.gov.hk/wxinfo/aws/hko_mica/vpb/latest_VPB.jpg"),
+    ("WGL", "橫瀾島", "https://www.hko.gov.hk/wxinfo/aws/hko_mica/wgl/latest_WGL.jpg"),
+    ("CP1", "中環碼頭", "https://www.hko.gov.hk/wxinfo/aws/hko_mica/cp1/latest_CP1.jpg"),
+]
 HYD_LAMPPOST_CSV_URL = "https://plis.hyd.gov.hk/datagovhk/plis/lamppost_tc.csv"
 DPO_SMART_LAMPPOST_CSV_URL = (
     "https://www.digitalpolicy.gov.hk/open_data/smart_lampposts/"
@@ -812,4 +828,272 @@ def parse_smart_lamppost_summary(
         "nearest_location": nearest_loc,
     }
     return total, summary
+
+
+def _parse_float_or_none(raw: str | None) -> float | None:
+    if raw is None:
+        return None
+    txt = str(raw).strip()
+    if not txt or txt in {"-", "--", "N/A", "n/a"}:
+        return None
+    try:
+        return float(txt)
+    except ValueError:
+        return None
+
+
+def parse_epd_24h_pollutants(
+    xml_text: str, *, fetched_at: str
+) -> list[dict[str, Any]]:
+    """Parse EPD past 24-hour pollutant concentration XML across all 18 HK stations."""
+    root = ET.fromstring(xml_text.encode("utf-8"))
+    rows: list[dict[str, Any]] = []
+    for item in root.findall(".//PollutantConcentration"):
+        station = (item.findtext("StationName") or "").strip()
+        raw_dt = (item.findtext("DateTime") or "").strip()
+        if not station or not raw_dt:
+            continue
+        try:
+            dt = email.utils.parsedate_to_datetime(raw_dt)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=HKT)
+            else:
+                dt = dt.astimezone(HKT)
+            recorded_at = dt.replace(microsecond=0).isoformat()
+        except (TypeError, ValueError):
+            continue
+
+        station_zh, _ = EPD_STATION_META.get(station, (station, "general"))
+        rows.append(
+            {
+                "recorded_at": recorded_at,
+                "station": station,
+                "station_zh": station_zh,
+                "pm2_5": _parse_float_or_none(item.findtext("PM2.5")),
+                "pm10": _parse_float_or_none(item.findtext("PM10")),
+                "no2": _parse_float_or_none(item.findtext("NO2")),
+                "o3": _parse_float_or_none(item.findtext("O3")),
+                "so2": _parse_float_or_none(item.findtext("SO2")),
+                "co": _parse_float_or_none(item.findtext("CO")),
+                "fetched_at": fetched_at,
+            }
+        )
+    return rows
+
+
+def parse_open_meteo_air_quality_snapshots(
+    payload: dict[str, Any], *, fetched_at: str
+) -> list[dict[str, Any]]:
+    """Parse Open-Meteo AQ hourly payload into lead-hour snapshots for causal backtesting."""
+    hourly = payload.get("hourly") or {}
+    times = hourly.get("time") or []
+    if not times:
+        return []
+    issued_dt = datetime.fromisoformat(fetched_at).astimezone(HKT)
+    issued_hour_dt = issued_dt.replace(minute=0, second=0, microsecond=0)
+    issued_hour = issued_hour_dt.isoformat()
+
+    pm25 = hourly.get("pm2_5") or [None] * len(times)
+    pm10 = hourly.get("pm10") or [None] * len(times)
+    aod = hourly.get("aerosol_optical_depth") or [None] * len(times)
+    dust = hourly.get("dust") or [None] * len(times)
+
+    rows: list[dict[str, Any]] = []
+    for i, raw_t in enumerate(times):
+        try:
+            target_dt = datetime.fromisoformat(str(raw_t)).replace(tzinfo=HKT)
+        except ValueError:
+            continue
+        lead_hours = int(round((target_dt - issued_hour_dt).total_seconds() / 3600.0))
+        rows.append(
+            {
+                "issued_hour": issued_hour,
+                "target_time": target_dt.isoformat(),
+                "lead_hours": lead_hours,
+                "pm2_5": pm25[i] if i < len(pm25) else None,
+                "pm10": pm10[i] if i < len(pm10) else None,
+                "aerosol_optical_depth": aod[i] if i < len(aod) else None,
+                "dust": dust[i] if i < len(dust) else None,
+                "fetched_at": fetched_at,
+            }
+        )
+    return rows
+
+
+def _parse_hko_csv_ts(raw_dt: str, fallback: str) -> str:
+    s = (raw_dt or "").strip()
+    if len(s) >= 12 and s[:12].isdigit():
+        try:
+            return datetime(
+                int(s[0:4]),
+                int(s[4:6]),
+                int(s[6:8]),
+                int(s[8:10]),
+                int(s[10:12]),
+                tzinfo=HKT,
+            ).isoformat()
+        except ValueError:
+            pass
+    return fallback
+
+
+def parse_hko_grass_temp(csv_text: str, *, fetched_at: str) -> list[dict[str, Any]]:
+    """Parse HKO latest 1-minute grass temperature CSV (17:00-08:00 HKT)."""
+    rows: list[dict[str, Any]] = []
+    reader = csv.reader(io.StringIO(csv_text))
+    header = next(reader, None)
+    if not header:
+        return rows
+    for line in reader:
+        if len(line) < 3:
+            continue
+        recorded_at = _parse_hko_csv_ts(line[0], fetched_at)
+        station = line[1].strip()
+        val = _parse_float_or_none(line[2])
+        if not station or val is None:
+            continue
+        rows.append(
+            {
+                "recorded_at": recorded_at,
+                "metric": "grass_temp",
+                "station": station,
+                "value": val,
+                "unit": "C",
+                "fetched_at": fetched_at,
+            }
+        )
+    return rows
+
+
+def parse_hko_solar_radiation(csv_text: str, *, fetched_at: str) -> list[dict[str, Any]]:
+    """Parse HKO latest 1-minute global, direct, and diffuse solar radiation CSV."""
+    rows: list[dict[str, Any]] = []
+    reader = csv.reader(io.StringIO(csv_text))
+    header = next(reader, None)
+    if not header:
+        return rows
+    for line in reader:
+        if len(line) < 5:
+            continue
+        recorded_at = _parse_hko_csv_ts(line[0], fetched_at)
+        station = line[1].strip()
+        if not station:
+            continue
+        g_val = _parse_float_or_none(line[2])
+        d_val = _parse_float_or_none(line[3])
+        diff_val = _parse_float_or_none(line[4])
+        for metric, val in (
+            ("solar_global", g_val),
+            ("solar_direct", d_val),
+            ("solar_diffuse", diff_val),
+        ):
+            if val is not None:
+                rows.append(
+                    {
+                        "recorded_at": recorded_at,
+                        "metric": metric,
+                        "station": station,
+                        "value": val,
+                        "unit": "W/m2",
+                        "fetched_at": fetched_at,
+                    }
+                )
+        if g_val is not None and diff_val is not None and g_val >= 20.0:
+            frac = max(0.0, min(1.0, diff_val / g_val))
+            rows.append(
+                {
+                    "recorded_at": recorded_at,
+                    "metric": "diffuse_fraction",
+                    "station": station,
+                    "value": round(frac, 3),
+                    "unit": "ratio",
+                    "fetched_at": fetched_at,
+                }
+            )
+    return rows
+
+
+def fetch_hko_sky_camera_photometry(
+    *, is_night: bool, fetched_at: str, timeout: int = 15
+) -> list[dict[str, Any]]:
+    """Fetch HKO weather camera JPEGs in memory and extract upper-sky photometry numbers.
+
+    Crops x=[12%..88%], y=[10%..28%] to exclude HKO's top header strip and lower city/horizon.
+    Never saves images to disk. Requires Pillow (gracefully returns [] if unavailable).
+    """
+    try:
+        from PIL import Image  # type: ignore[import-not-found]
+    except ImportError:
+        logger.warning("Pillow not installed; skipping HKO sky camera photometry.")
+        return []
+
+    rows: list[dict[str, Any]] = []
+    for code, zh_name, url in HKO_SKY_CAMERAS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                lm_hdr = resp.headers.get("Last-Modified")
+                raw_bytes = resp.read()
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            logger.warning("Failed fetching HKO camera %s: %s", code, exc)
+            continue
+
+        recorded_at = fetched_at
+        if lm_hdr:
+            try:
+                lm_dt = email.utils.parsedate_to_datetime(lm_hdr).astimezone(HKT)
+                recorded_at = lm_dt.replace(second=0, microsecond=0).isoformat()
+            except (TypeError, ValueError):
+                pass
+
+        try:
+            im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+            w, h = im.size
+            # Pure upper-sky ROI: avoids HKO top header bar (0-7%) and lower terrain/lights
+            crop = im.crop((int(w * 0.12), int(h * 0.10), int(w * 0.88), int(h * 0.28)))
+            if hasattr(crop, "get_flattened_data"):
+                pixels = list(crop.get_flattened_data())
+            else:
+                pixels = list(crop.getdata())
+            if not pixels:
+                continue
+
+            # Downsample stride if large to stay fast (< 5ms per image)
+            step = max(1, len(pixels) // 4000)
+            sample = pixels[::step]
+            lumas = [0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in sample]
+            lumas_sorted = sorted(lumas)
+            n = len(lumas_sorted)
+
+            mean_r = sum(p[0] for p in sample) / n
+            mean_g = sum(p[1] for p in sample) / n
+            mean_b = sum(p[2] for p in sample) / n
+            mean_luma = sum(lumas_sorted) / n
+            med_luma = lumas_sorted[n // 2]
+            p90_luma = lumas_sorted[min(n - 1, int(n * 0.90))]
+            std_luma = statistics.pstdev(lumas_sorted) if n > 1 else 0.0
+            rb_ratio = mean_r / max(1.0, mean_b)
+
+            rows.append(
+                {
+                    "recorded_at": recorded_at,
+                    "camera_code": code,
+                    "camera_zh": zh_name,
+                    "is_night": 1 if is_night else 0,
+                    "sky_luma_mean": round(mean_luma, 2),
+                    "sky_luma_median": round(med_luma, 2),
+                    "sky_luma_p90": round(p90_luma, 2),
+                    "sky_r": round(mean_r, 1),
+                    "sky_g": round(mean_g, 1),
+                    "sky_b": round(mean_b, 1),
+                    "rb_ratio": round(rb_ratio, 3),
+                    "sky_std": round(std_luma, 2),
+                    "fetched_at": fetched_at,
+                }
+            )
+        except Exception as exc:
+            logger.warning("Failed analyzing HKO camera %s image: %s", code, exc)
+
+    return rows
+
 

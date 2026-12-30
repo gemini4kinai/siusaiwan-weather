@@ -313,6 +313,71 @@ CREATE TABLE IF NOT EXISTS hk_light_inventory (
     record_count INTEGER NOT NULL DEFAULT 0,
     payload_json TEXT NOT NULL
 );
+
+-- EPD hourly pollutant concentrations (past 24h XML across 18 HK stations: PM2.5, PM10, NO2, O3, SO2, CO)
+CREATE TABLE IF NOT EXISTS epd_pollutant_obs (
+    recorded_at TEXT NOT NULL,           -- ISO 8601 +08:00
+    station     TEXT NOT NULL,           -- English station name e.g. Eastern
+    station_zh  TEXT NOT NULL,
+    pm2_5       REAL,                    -- ug/m^3
+    pm10        REAL,                    -- ug/m^3
+    no2         REAL,                    -- ug/m^3
+    o3          REAL,                    -- ug/m^3
+    so2         REAL,                    -- ug/m^3
+    co          REAL,                    -- ug/m^3
+    fetched_at  TEXT NOT NULL,
+    PRIMARY KEY (recorded_at, station)
+);
+
+CREATE INDEX IF NOT EXISTS idx_epd_poll_station ON epd_pollutant_obs (station, recorded_at);
+
+-- Open-Meteo Air Quality multi-run snapshots for strict causal lead-hour backtesting
+CREATE TABLE IF NOT EXISTS air_quality_forecast_snapshots (
+    issued_hour           TEXT NOT NULL, -- HKT hour when forecast was fetched
+    target_time           TEXT NOT NULL, -- Target hour ISO 8601 +08:00
+    lead_hours            INTEGER NOT NULL,
+    pm2_5                 REAL,
+    pm10                  REAL,
+    aerosol_optical_depth REAL,
+    dust                  REAL,
+    fetched_at            TEXT NOT NULL,
+    PRIMARY KEY (issued_hour, target_time)
+);
+
+CREATE INDEX IF NOT EXISTS idx_aq_snap_target ON air_quality_forecast_snapshots (target_time, lead_hours);
+
+-- HKO Weather Camera sky photometry (numbers extracted from sky ROI only, zero image files stored)
+CREATE TABLE IF NOT EXISTS hko_sky_camera_obs (
+    recorded_at     TEXT NOT NULL,       -- Photo Last-Modified in ISO 8601 +08:00
+    camera_code     TEXT NOT NULL,       -- CWB / VPB / WGL / CP1
+    camera_zh       TEXT NOT NULL,
+    is_night        INTEGER NOT NULL,    -- 1 = nighttime (after sunset / before sunrise), 0 = daytime
+    sky_luma_mean   REAL,                -- 0..255 Rec.709 luminance in upper-sky ROI
+    sky_luma_median REAL,
+    sky_luma_p90    REAL,
+    sky_r           REAL,
+    sky_g           REAL,
+    sky_b           REAL,
+    rb_ratio        REAL,                -- sky_r / max(1, sky_b)
+    sky_std         REAL,                -- Spatial texture std dev
+    fetched_at      TEXT NOT NULL,
+    PRIMARY KEY (recorded_at, camera_code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sky_cam_night ON hko_sky_camera_obs (camera_code, is_night, recorded_at);
+
+-- HKO real-time grass temperature (17:00-08:00 radiative cooling proxy) & direct/diffuse solar radiation
+CREATE TABLE IF NOT EXISTS hko_optical_obs (
+    recorded_at TEXT NOT NULL,           -- ISO 8601 +08:00
+    metric      TEXT NOT NULL,           -- grass_temp / solar_global / solar_direct / solar_diffuse / diffuse_fraction
+    station     TEXT NOT NULL,           -- e.g. 京士柏, 打鼓嶺, 大帽山, 滘西洲
+    value       REAL,
+    unit        TEXT NOT NULL,
+    fetched_at  TEXT NOT NULL,
+    PRIMARY KEY (recorded_at, metric, station)
+);
+
+CREATE INDEX IF NOT EXISTS idx_hko_opt_metric ON hko_optical_obs (metric, station, recorded_at);
 """
 
 VIEW_SQL = """
@@ -481,6 +546,51 @@ aqhi_hourly AS (
     FROM epd_aqhi_obs
     WHERE station = 'Eastern'
     GROUP BY substr(recorded_at, 1, 13)
+),
+epd_poll_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        ROUND(AVG(pm2_5), 1) AS epd_eastern_pm2_5,
+        ROUND(AVG(pm10), 1) AS epd_eastern_pm10,
+        ROUND(AVG(no2), 1) AS epd_eastern_no2,
+        ROUND(AVG(o3), 1) AS epd_eastern_o3
+    FROM epd_pollutant_obs
+    WHERE station = 'Eastern'
+    GROUP BY substr(recorded_at, 1, 13)
+),
+cam_cwb_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        ROUND(AVG(sky_luma_median), 2) AS cwb_sky_luma,
+        ROUND(AVG(rb_ratio), 3) AS cwb_rb_ratio
+    FROM hko_sky_camera_obs
+    WHERE camera_code = 'CWB'
+    GROUP BY substr(recorded_at, 1, 13)
+),
+cam_vpb_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        ROUND(AVG(sky_luma_median), 2) AS vpb_sky_luma,
+        ROUND(AVG(rb_ratio), 3) AS vpb_rb_ratio
+    FROM hko_sky_camera_obs
+    WHERE camera_code = 'VPB'
+    GROUP BY substr(recorded_at, 1, 13)
+),
+kp_grass_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        ROUND(AVG(value), 2) AS kp_grass_temp
+    FROM hko_optical_obs
+    WHERE metric = 'grass_temp' AND station = '京士柏'
+    GROUP BY substr(recorded_at, 1, 13)
+),
+kp_diffuse_hourly AS (
+    SELECT
+        substr(recorded_at, 1, 13) || ':00:00+08:00' AS hour_ts,
+        ROUND(AVG(value), 3) AS kp_diffuse_fraction
+    FROM hko_optical_obs
+    WHERE metric = 'diffuse_fraction' AND station = '京士柏'
+    GROUP BY substr(recorded_at, 1, 13)
 )
 SELECT
     m.hour_ts,
@@ -499,13 +609,28 @@ SELECT
     v.swh_visibility_km,
     q.eastern_aqhi,
     q.eastern_health_risk,
-    aq.pm2_5,
-    aq.pm10,
-    aq.aerosol_optical_depth
+    p.epd_eastern_pm2_5,
+    p.epd_eastern_pm10,
+    p.epd_eastern_no2,
+    p.epd_eastern_o3,
+    aq.pm2_5 AS model_pm2_5,
+    aq.pm10 AS model_pm10,
+    aq.aerosol_optical_depth,
+    cwb.cwb_sky_luma,
+    cwb.cwb_rb_ratio,
+    vpb.vpb_sky_luma,
+    vpb.vpb_rb_ratio,
+    g.kp_grass_temp,
+    d.kp_diffuse_fraction
 FROM v_hourly_model_vs_actual m
 LEFT JOIN vis_hourly v ON m.hour_ts = v.hour_ts
 LEFT JOIN aqhi_hourly q ON m.hour_ts = q.hour_ts
-LEFT JOIN air_quality_hourly aq ON m.hour_ts = aq.target_time;
+LEFT JOIN epd_poll_hourly p ON m.hour_ts = p.hour_ts
+LEFT JOIN air_quality_hourly aq ON m.hour_ts = aq.target_time
+LEFT JOIN cam_cwb_hourly cwb ON m.hour_ts = cwb.hour_ts
+LEFT JOIN cam_vpb_hourly vpb ON m.hour_ts = vpb.hour_ts
+LEFT JOIN kp_grass_hourly g ON m.hour_ts = g.hour_ts
+LEFT JOIN kp_diffuse_hourly d ON m.hour_ts = d.hour_ts;
 """
 
 OPEN_METEO_EXTRA_COLUMNS: list[tuple[str, str]] = [
@@ -1146,6 +1271,132 @@ def has_hko_astronomy_for_date(conn: sqlite3.Connection, obs_date: str) -> bool:
     return bool(row and row["sunrise"] and row["sunset"])
 
 
+def upsert_epd_pollutants(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update EPD hourly pollutant concentrations (PM2.5, PM10, NO2, O3, SO2, CO)."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO epd_pollutant_obs (
+        recorded_at, station, station_zh, pm2_5, pm10, no2, o3, so2, co, fetched_at
+    ) VALUES (
+        :recorded_at, :station, :station_zh, :pm2_5, :pm10, :no2, :o3, :so2, :co, :fetched_at
+    )
+    ON CONFLICT(recorded_at, station) DO UPDATE SET
+        station_zh = excluded.station_zh,
+        pm2_5      = excluded.pm2_5,
+        pm10       = excluded.pm10,
+        no2        = excluded.no2,
+        o3         = excluded.o3,
+        so2        = excluded.so2,
+        co         = excluded.co,
+        fetched_at = excluded.fetched_at
+    WHERE
+        epd_pollutant_obs.pm2_5 IS NOT excluded.pm2_5 OR
+        epd_pollutant_obs.pm10 IS NOT excluded.pm10 OR
+        epd_pollutant_obs.no2 IS NOT excluded.no2
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_air_quality_snapshots(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update multi-run Open-Meteo Air Quality forecast snapshots for causal backtesting."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO air_quality_forecast_snapshots (
+        issued_hour, target_time, lead_hours, pm2_5, pm10,
+        aerosol_optical_depth, dust, fetched_at
+    ) VALUES (
+        :issued_hour, :target_time, :lead_hours, :pm2_5, :pm10,
+        :aerosol_optical_depth, :dust, :fetched_at
+    )
+    ON CONFLICT(issued_hour, target_time) DO UPDATE SET
+        lead_hours            = excluded.lead_hours,
+        pm2_5                 = excluded.pm2_5,
+        pm10                  = excluded.pm10,
+        aerosol_optical_depth = excluded.aerosol_optical_depth,
+        dust                  = excluded.dust,
+        fetched_at            = excluded.fetched_at
+    WHERE
+        air_quality_forecast_snapshots.pm2_5 IS NOT excluded.pm2_5 OR
+        air_quality_forecast_snapshots.aerosol_optical_depth IS NOT excluded.aerosol_optical_depth
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_hko_sky_camera_obs(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update HKO Weather Camera sky photometry rows."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO hko_sky_camera_obs (
+        recorded_at, camera_code, camera_zh, is_night,
+        sky_luma_mean, sky_luma_median, sky_luma_p90,
+        sky_r, sky_g, sky_b, rb_ratio, sky_std, fetched_at
+    ) VALUES (
+        :recorded_at, :camera_code, :camera_zh, :is_night,
+        :sky_luma_mean, :sky_luma_median, :sky_luma_p90,
+        :sky_r, :sky_g, :sky_b, :rb_ratio, :sky_std, :fetched_at
+    )
+    ON CONFLICT(recorded_at, camera_code) DO UPDATE SET
+        is_night        = excluded.is_night,
+        sky_luma_mean   = excluded.sky_luma_mean,
+        sky_luma_median = excluded.sky_luma_median,
+        sky_luma_p90    = excluded.sky_luma_p90,
+        sky_r           = excluded.sky_r,
+        sky_g           = excluded.sky_g,
+        sky_b           = excluded.sky_b,
+        rb_ratio        = excluded.rb_ratio,
+        sky_std         = excluded.sky_std,
+        fetched_at      = excluded.fetched_at
+    WHERE hko_sky_camera_obs.sky_luma_median IS NOT excluded.sky_luma_median
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
+def upsert_hko_optical_obs(
+    conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]
+) -> tuple[int, int]:
+    """Insert or update HKO grass temperature & direct/diffuse solar radiation observations."""
+    rows_list = list(rows)
+    if not rows_list:
+        return 0, 0
+    before = conn.total_changes
+    sql = """
+    INSERT INTO hko_optical_obs (
+        recorded_at, metric, station, value, unit, fetched_at
+    ) VALUES (
+        :recorded_at, :metric, :station, :value, :unit, :fetched_at
+    )
+    ON CONFLICT(recorded_at, metric, station) DO UPDATE SET
+        value      = excluded.value,
+        unit       = excluded.unit,
+        fetched_at = excluded.fetched_at
+    WHERE hko_optical_obs.value IS NOT excluded.value
+    """
+    with conn:
+        conn.executemany(sql, rows_list)
+    return len(rows_list), conn.total_changes - before
+
+
 def log_fetch(
     conn: sqlite3.Connection,
     *,
@@ -1192,7 +1443,11 @@ def export_tables_to_csv(conn: sqlite3.Connection, export_dir: Path) -> list[Pat
         ("hko_nine_day_forecasts", "update_time ASC, forecast_date ASC"),
         ("hko_visibility_obs", "recorded_at ASC, station ASC"),
         ("epd_aqhi_obs", "recorded_at ASC, station ASC"),
+        ("epd_pollutant_obs", "recorded_at ASC, station ASC"),
         ("air_quality_hourly", "target_time ASC"),
+        ("air_quality_forecast_snapshots", "issued_hour ASC, target_time ASC"),
+        ("hko_sky_camera_obs", "recorded_at ASC, camera_code ASC"),
+        ("hko_optical_obs", "recorded_at ASC, metric ASC, station ASC"),
         ("hko_astronomy_daily", "obs_date ASC"),
         ("v_hourly_model_vs_actual", "hour_ts ASC"),
         ("v_hourly_night_environment", "hour_ts ASC"),
@@ -1273,8 +1528,20 @@ def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
     aqhi_row = conn.execute(
         "SELECT COUNT(*) AS cnt, MAX(recorded_at) AS max_ts FROM epd_aqhi_obs"
     ).fetchone()
+    poll_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, MIN(recorded_at) AS min_ts, MAX(recorded_at) AS max_ts FROM epd_pollutant_obs"
+    ).fetchone()
     aq_hourly_row = conn.execute(
         "SELECT COUNT(*) AS cnt, MIN(target_time) AS min_ts, MAX(target_time) AS max_ts FROM air_quality_hourly"
+    ).fetchone()
+    aq_snap_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, COUNT(DISTINCT issued_hour) AS issued_runs FROM air_quality_forecast_snapshots"
+    ).fetchone()
+    cam_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, SUM(CASE WHEN is_night = 1 THEN 1 ELSE 0 END) AS night_cnt, MAX(recorded_at) AS max_ts FROM hko_sky_camera_obs"
+    ).fetchone()
+    opt_row = conn.execute(
+        "SELECT COUNT(*) AS cnt, MAX(recorded_at) AS max_ts FROM hko_optical_obs"
     ).fetchone()
     inv_rows = conn.execute(
         "SELECT dataset_key, updated_at, record_count FROM hk_light_inventory"
@@ -1309,7 +1576,11 @@ def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
         "hko_nine_day_forecasts": dict(hko_fnd_row) if hko_fnd_row else {},
         "hko_visibility_obs": dict(vis_row) if vis_row else {},
         "epd_aqhi_obs": dict(aqhi_row) if aqhi_row else {},
+        "epd_pollutant_obs": dict(poll_row) if poll_row else {},
         "air_quality_hourly": dict(aq_hourly_row) if aq_hourly_row else {},
+        "air_quality_forecast_snapshots": dict(aq_snap_row) if aq_snap_row else {},
+        "hko_sky_camera_obs": dict(cam_row) if cam_row else {},
+        "hko_optical_obs": dict(opt_row) if opt_row else {},
         "hk_light_inventory": [dict(r) for r in inv_rows],
         "siusaiwan_vs_open_meteo_bias": dict(bias_row) if bias_row else {},
     }
@@ -1390,11 +1661,20 @@ def prune_and_archive(
             (cutoff_1min,),
         ).rowcount
 
-        # 3. Prune non-canonical Open-Meteo lead hours older than keep_1min_days
+        # 3. Prune non-canonical Open-Meteo & AQ forecast lead hours older than keep_1min_days
         #    (retain lead_hours <= 0 backfill + canonical 1/3/6/12/24h evaluation snapshots forever)
         pruned_om = conn.execute(
             """
             DELETE FROM open_meteo_forecasts
+            WHERE target_time < ?
+              AND lead_hours > 0
+              AND lead_hours NOT IN (1, 3, 6, 12, 24)
+            """,
+            (cutoff_1min,),
+        ).rowcount
+        pruned_aq_snap = conn.execute(
+            """
+            DELETE FROM air_quality_forecast_snapshots
             WHERE target_time < ?
               AND lead_hours > 0
               AND lead_hours NOT IN (1, 3, 6, 12, 24)
@@ -1415,8 +1695,20 @@ def prune_and_archive(
             "DELETE FROM epd_aqhi_obs WHERE recorded_at < ?",
             (cutoff_hko,),
         ).rowcount
+        pruned_poll = conn.execute(
+            "DELETE FROM epd_pollutant_obs WHERE recorded_at < ?",
+            (cutoff_hko,),
+        ).rowcount
         pruned_aq = conn.execute(
             "DELETE FROM air_quality_hourly WHERE target_time < ?",
+            (cutoff_hko,),
+        ).rowcount
+        pruned_cam = conn.execute(
+            "DELETE FROM hko_sky_camera_obs WHERE recorded_at < ?",
+            (cutoff_hko,),
+        ).rowcount
+        pruned_opt = conn.execute(
+            "DELETE FROM hko_optical_obs WHERE recorded_at < ?",
             (cutoff_hko,),
         ).rowcount
 
@@ -1426,7 +1718,10 @@ def prune_and_archive(
             (cutoff_logs,),
         ).rowcount
 
-    total_pruned = pruned_1min + pruned_om + pruned_hko + pruned_vis + pruned_aqhi + pruned_aq + pruned_logs
+    total_pruned = (
+        pruned_1min + pruned_om + pruned_aq_snap + pruned_hko + pruned_vis
+        + pruned_aqhi + pruned_poll + pruned_aq + pruned_cam + pruned_opt + pruned_logs
+    )
     if total_pruned > 0:
         conn.execute("VACUUM")
     conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -1435,9 +1730,13 @@ def prune_and_archive(
         "archived_hours": archived_hours,
         "pruned_1min": pruned_1min,
         "pruned_open_meteo": pruned_om,
+        "pruned_aq_snapshots": pruned_aq_snap,
         "pruned_hko_obs": pruned_hko,
         "pruned_visibility": pruned_vis,
         "pruned_aqhi": pruned_aqhi,
+        "pruned_epd_pollutants": pruned_poll,
         "pruned_air_quality": pruned_aq,
+        "pruned_sky_cameras": pruned_cam,
+        "pruned_hko_optical": pruned_opt,
         "pruned_fetch_logs": pruned_logs,
     }

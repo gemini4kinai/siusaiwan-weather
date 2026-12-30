@@ -1767,6 +1767,192 @@ body {
   box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
 }
 
+/* 第五列：PM2.5 因果回測、天文台天空攝影光度與累積進度 */
+.pm25-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.pm25-kpi {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pm25-kpi span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.pm25-kpi strong {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.cam-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.cam-tile {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cam-tile.is-night-cam {
+  background: #eef2ff;
+  border-color: rgba(79, 70, 229, 0.28);
+}
+
+.cam-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.cam-name {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cam-mode {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: var(--text-secondary);
+}
+
+.cam-mode.night {
+  background: #312e81;
+  color: #e0e7ff;
+}
+
+.cam-metrics {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.cam-metrics strong {
+  color: var(--text-primary);
+}
+
+.cam-time {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.optical-proxy-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.proxy-tile {
+  background: #f5faff;
+  border: 1px solid rgba(2, 104, 179, 0.14);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.proxy-tile .pt-lbl {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.proxy-tile strong {
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.proxy-tile .pt-desc {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.readiness-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+}
+
+.readiness-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.readiness-head strong {
+  color: var(--text-primary);
+}
+
+.readiness-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.readiness-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ri-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.ri-top strong {
+  color: var(--text-primary);
+}
+
+.ri-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.ri-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0268b3, #4f46e5);
+}
+
 /* 響應式斷點 */
 @media (max-width: 960px) {
   .hero-row,
@@ -1810,7 +1996,10 @@ body {
   .astro-strip {
     grid-template-columns: repeat(2, 1fr);
   }
-  .lp-nearby-grid {
+  .lp-nearby-grid,
+  .pm25-kpi-row,
+  .cam-grid,
+  .optical-proxy-row {
     grid-template-columns: 1fr;
   }
   .lp-dist-row {

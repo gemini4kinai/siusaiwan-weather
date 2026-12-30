@@ -30,6 +30,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Pillow for HKO sky camera photometry
+        run: python3 -m pip install --quiet pillow
+
       - name: Poll LHYMSS, HKO & Open-Meteo, maintain DB, and compute forecast
         run: |
           python3 -m collector.main --mode poll --prune --keep-days 30 --stats

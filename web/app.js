@@ -1464,6 +1464,233 @@
           })
           .join("")
       : `<p class="card-sub">暫無環保署 AQHI 數據</p>`;
+
+    // 7. 持續大數據預估與因果回測驗證區（EPD 24h PM2.5 + 天文台夜景光度 + 草溫/漫射）
+    renderOpticalBacktestSection(lp.backtest_verification);
+  }
+
+  function renderOpticalBacktestSection(bv) {
+    if (!bv) return;
+    const pm = bv.pm25_verification || {};
+    const cams = bv.sky_cameras || {};
+    const prox = bv.optical_proxies || {};
+    const readiness = bv.readiness || [];
+
+    // A. PM2.5 因果回測 KPI 與互動對照圖
+    const impPill = $("lp-pm25-improve-pill");
+    if (impPill) {
+      if (pm.improvement_pct != null) {
+        const sign = pm.improvement_pct >= 0 ? "+" : "";
+        impPill.textContent = `因果校正改善 ${sign}${pm.improvement_pct}%`;
+      } else {
+        impPill.textContent = `已對齊 ${pm.paired_hours || 0} 小時`;
+      }
+    }
+
+    const kpiRow = $("lp-pm25-kpi-row");
+    if (kpiRow) {
+      kpiRow.innerHTML = `
+        <div class="pm25-kpi">
+          <span>東區最新實測 PM2.5</span>
+          <strong class="tabular">${fmtNum(pm.latest_epd_pm2_5, 1)} μg/m³</strong>
+        </div>
+        <div class="pm25-kpi">
+          <span>原始模型 MAE</span>
+          <strong class="tabular">${pm.raw_mae_ugm3 != null ? `${fmtNum(pm.raw_mae_ugm3, 1)} μg/m³` : "--"}</strong>
+        </div>
+        <div class="pm25-kpi">
+          <span>因果校正後 MAE</span>
+          <strong class="tabular" style="color:var(--emerald)">${pm.calibrated_mae_ugm3 != null ? `${fmtNum(pm.calibrated_mae_ugm3, 1)} μg/m³` : "--"}</strong>
+        </div>
+      `;
+    }
+
+    const host = $("lp-pm25-chart-svg");
+    const tooltip = $("lp-pm25-tooltip");
+    const series = pm.series_24h || [];
+    if (host && tooltip) {
+      tooltip.classList.add("hidden");
+      if (!series.length) {
+        host.innerHTML = `<p class="card-sub" style="padding:16px 0">正在累積環保署東區實測與模型對照樣本…</p>`;
+      } else {
+        const W = 540;
+        const H = 205;
+        const pad = { top: 18, right: 16, bottom: 30, left: 38 };
+        const cw = W - pad.left - pad.right;
+        const ch = H - pad.top - pad.bottom;
+
+        const allVals = series.flatMap((s) => [s.epd_pm2_5, s.model_pm2_5, s.calibrated_pm2_5]).filter((v) => v != null);
+        const yMax = Math.max(25, Math.ceil((Math.max(...allVals, 20) + 4) / 10) * 10);
+        const xAt = (i) => pad.left + (series.length === 1 ? cw / 2 : (i / (series.length - 1)) * cw);
+        const yAt = (v) => pad.top + (1 - Math.max(0, Math.min(yMax, Number(v || 0))) / yMax) * ch;
+        const stepW = series.length > 1 ? cw / (series.length - 1) : cw;
+
+        let grid = "";
+        for (let k = 0; k <= 4; k++) {
+          const val = (yMax * k) / 4;
+          const y = yAt(val);
+          grid += `
+            <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#e6eef6" stroke-width="1" />
+            <text x="${pad.left - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#6b849e">${Math.round(val)}</text>
+          `;
+        }
+
+        const epdPts = series.map((s, i) => `${xAt(i).toFixed(1)},${yAt(s.epd_pm2_5).toFixed(1)}`).join(" ");
+        const modPts = series.map((s, i) => `${xAt(i).toFixed(1)},${yAt(s.model_pm2_5).toFixed(1)}`).join(" ");
+        const calPts = series.map((s, i) => `${xAt(i).toFixed(1)},${yAt(s.calibrated_pm2_5).toFixed(1)}`).join(" ");
+
+        let xLabels = "";
+        let hitRects = "";
+        series.forEach((s, i) => {
+          const x = xAt(i);
+          if (i % 4 === 0 || i === series.length - 1) {
+            xLabels += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="#6b849e">${escapeHtml(s.hour_label)}</text>`;
+          }
+          const bx = Math.max(pad.left, x - stepW / 2);
+          const bw = Math.min(pad.left + cw, x + stepW / 2) - bx;
+          hitRects += `<rect class="pm25-hit" data-idx="${i}" x="${bx.toFixed(1)}" y="${pad.top}" width="${bw.toFixed(1)}" height="${ch}" fill="transparent" style="cursor:crosshair" />`;
+        });
+
+        host.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="環保署東區實測與模型 PM2.5 對照曲線">
+            ${grid}
+            <polyline fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3" points="${modPts}" />
+            <polyline fill="none" stroke="#059669" stroke-width="2" points="${calPts}" />
+            <polyline fill="none" stroke="#0268b3" stroke-width="2.4" points="${epdPts}" />
+            <line id="pm25-hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + ch}" stroke="#0268b3" stroke-width="1.1" stroke-dasharray="3 3" visibility="hidden" />
+            ${xLabels}
+            ${hitRects}
+          </svg>
+        `;
+
+        const hLine = host.querySelector("#pm25-hover-line");
+        host.querySelectorAll(".pm25-hit").forEach((rect) => {
+          rect.addEventListener("mouseenter", () => {
+            const idx = Number(rect.dataset.idx);
+            const s = series[idx];
+            if (!s) return;
+            const cx = xAt(idx);
+            if (hLine) {
+              hLine.setAttribute("x1", cx.toFixed(1));
+              hLine.setAttribute("x2", cx.toFixed(1));
+              hLine.setAttribute("visibility", "visible");
+            }
+            tooltip.innerHTML = `
+              <strong>${escapeHtml(s.day_hour_label)} HKT</strong>
+              <div>環保署東區實測：<b>${fmtNum(s.epd_pm2_5, 1)}</b> μg/m³</div>
+              <div>Open-Meteo 原始：${fmtNum(s.model_pm2_5, 1)} μg/m³</div>
+              <div>因果去偏校正：<b>${fmtNum(s.calibrated_pm2_5, 1)}</b> μg/m³</div>
+              <div>本校實測濕度：${s.actual_hum ?? "--"}%</div>
+            `;
+            tooltip.classList.remove("hidden");
+            const pctX = (cx / W) * 100;
+            tooltip.style.top = "10px";
+            if (pctX > 55) {
+              tooltip.style.left = "8px";
+              tooltip.style.right = "auto";
+            } else {
+              tooltip.style.right = "8px";
+              tooltip.style.left = "auto";
+            }
+          });
+        });
+        host.addEventListener("mouseleave", () => {
+          tooltip.classList.add("hidden");
+          if (hLine) hLine.setAttribute("visibility", "hidden");
+        });
+      }
+    }
+
+    const fn = $("lp-pm25-footnote");
+    if (fn) {
+      const biasTxt =
+        pm.mean_model_bias_ugm3 != null
+          ? `Open-Meteo 平均偏差 ${pm.mean_model_bias_ugm3 >= 0 ? "+" : ""}${pm.mean_model_bias_ugm3} μg/m³；`
+          : "";
+      fn.textContent = `${biasTxt}東區最新同步錄得 PM10 ${fmtNum(pm.latest_epd_pm10, 1)}、NO₂ ${fmtNum(pm.latest_epd_no2, 1)}、O₃ ${fmtNum(pm.latest_epd_o3, 1)} μg/m³（嚴格僅用過去窗口校準，零未來洩漏）。`;
+    }
+
+    // B. 天文台 4 站天空攝影光度（只存數值、不存圖片）
+    const camTag = $("lp-cam-count-tag");
+    if (camTag) {
+      camTag.textContent = `已存 ${cams.total_frames || 0} 幀（夜景 ${cams.night_frames || 0}）`;
+    }
+
+    const camGrid = $("lp-cam-grid");
+    if (camGrid) {
+      const list = cams.cameras || [];
+      camGrid.innerHTML = list.length
+        ? list
+            .map(
+              (c) => `
+              <div class="cam-tile ${c.is_night ? "is-night-cam" : ""}">
+                <div class="cam-head">
+                  <span class="cam-name">${escapeHtml(c.camera_zh)}（${escapeHtml(c.camera_code)}）</span>
+                  <span class="cam-mode ${c.is_night ? "night" : ""}">${c.is_night ? "夜景" : "日間"}</span>
+                </div>
+                <div class="cam-metrics tabular">
+                  <span>天空亮度 <strong>${fmtNum(c.sky_luma_median, 1)}</strong> /255</span>
+                  <span>R/B <strong>${fmtNum(c.rb_ratio, 2)}</strong></span>
+                </div>
+                <span class="cam-time tabular">更新 ${fmtTimeShort(c.recorded_at)} · 紋理 σ=${fmtNum(c.sky_std, 1)}</span>
+              </div>
+            `
+            )
+            .join("")
+        : `<p class="card-sub">等待首次天文台天氣照片天空光度擷取…</p>`;
+    }
+
+    // C. 草溫輻射冷卻雲量代理 & 太陽漫射比例
+    const proxyRow = $("lp-optical-proxy-row");
+    if (proxyRow) {
+      const coolVal =
+        prox.radiative_cooling_delta_c != null
+          ? `ΔT = ${fmtNum(prox.radiative_cooling_delta_c, 1)}°C（草溫 ${fmtNum(prox.grass_temp_c, 1)}°C）`
+          : "夜間 17:00–08:00 啟用";
+      const diffVal =
+        prox.diffuse_fraction_pct != null
+          ? `漫射比例 ${prox.diffuse_fraction_pct}%`
+          : "日間自動量度";
+      proxyRow.innerHTML = `
+        <div class="proxy-tile">
+          <span class="pt-lbl">夜間草溫雲量代理（京士柏 T氣 − T草）</span>
+          <strong class="tabular">${escapeHtml(coolVal)}</strong>
+          <span class="pt-desc">${escapeHtml(prox.radiative_cooling_label || "")}</span>
+        </div>
+        <div class="proxy-tile">
+          <span class="pt-lbl">大氣太陽漫射比例（京士柏 漫射÷總輻射）</span>
+          <strong class="tabular">${escapeHtml(diffVal)}</strong>
+          <span class="pt-desc">${escapeHtml(prox.diffuse_label || "")}</span>
+        </div>
+      `;
+    }
+
+    // D. 23:00 約章效應與 4 項回測庫累積條
+    const chTag = $("lp-charter-effect-tag");
+    const ch = cams.charter_23_effect || {};
+    if (chTag) {
+      chTag.textContent = ch.evaluated
+        ? `23:00 約章後實測亮度變化：${ch.drop_pct >= 0 ? "-" : "+"}${Math.abs(ch.drop_pct)}%（${ch.pre_23_luma} → ${ch.post_23_luma}）`
+        : "23:00 約章跌幅：今晚入夜起自動統計";
+    }
+
+    const rList = $("lp-readiness-list");
+    if (rList) {
+      rList.innerHTML = readiness
+        .map((r) => {
+          const pct = Math.max(4, Math.min(100, (Number(r.samples || 0) / Math.max(1, r.target)) * 100));
+          return `
+            <div class="readiness-item">
+              <div class="ri-top">
+                <span>${escapeHtml(r.label)}</span>
+                <strong class="tabular">${r.samples} / ${r.target} ${escapeHtml(r.unit)}（${escapeHtml(r.status)}）</strong>
+              </div>
+              <div class="ri-track"><div class="ri-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            </div>
+          `;
+        })
+        .join("");
+    }
   }
 
   function setActivePageTab(tabKey, { updateHash = true } = {}) {

@@ -383,7 +383,7 @@ def collect_light_and_env(
         )
         logger.error("Failed collecting epd_aqhi: %s", exc)
 
-    # 3. Open-Meteo Air Quality (PM2.5, PM10, AOD)
+    # 3. Open-Meteo Air Quality (PM2.5, PM10, AOD) + Lead-Hour Snapshots for Causal Backtesting
     started = time.monotonic()
     fetched_at = now_hkt_iso()
     try:
@@ -392,7 +392,11 @@ def collect_light_and_env(
         )
         aq_payload = external.fetch_json(aq_url)
         aq_rows = external.parse_open_meteo_air_quality(aq_payload, fetched_at=fetched_at)
+        aq_snaps = external.parse_open_meteo_air_quality_snapshots(
+            aq_payload, fetched_at=fetched_at
+        )
         n_parsed, n_changed = db.upsert_air_quality_hourly(conn, aq_rows)
+        _, snap_changed = db.upsert_air_quality_snapshots(conn, aq_snaps)
         elapsed_ms = int((time.monotonic() - started) * 1000)
         db.log_fetch(
             conn,
@@ -400,14 +404,14 @@ def collect_light_and_env(
             source="open_meteo_aq",
             status="ok",
             rows_parsed=n_parsed,
-            rows_changed=n_changed,
+            rows_changed=n_changed + snap_changed,
             duration_ms=elapsed_ms,
         )
         logger.info(
             "%-28s | parsed=%5d | upserted=%5d | %4dms",
-            "open_meteo_aq",
+            "open_meteo_aq+snaps",
             n_parsed,
-            n_changed,
+            n_changed + snap_changed,
             elapsed_ms,
         )
     except Exception as exc:
@@ -423,6 +427,44 @@ def collect_light_and_env(
             error_msg=str(exc),
         )
         logger.error("Failed collecting open_meteo_aq: %s", exc)
+
+    # 3b. EPD Past 24-Hour Pollutant Concentrations XML (PM2.5, PM10, NO2, O3, SO2, CO)
+    started = time.monotonic()
+    fetched_at = now_hkt_iso()
+    try:
+        xml_text = external.fetch_text(external.EPD_24H_POLLUTANT_XML_URL, timeout=25)
+        poll_rows = external.parse_epd_24h_pollutants(xml_text, fetched_at=fetched_at)
+        n_parsed, n_changed = db.upsert_epd_pollutants(conn, poll_rows)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="epd_24h_pollutants",
+            status="ok",
+            rows_parsed=n_parsed,
+            rows_changed=n_changed,
+            duration_ms=elapsed_ms,
+        )
+        logger.info(
+            "%-28s | parsed=%5d | upserted=%5d | %4dms",
+            "epd_24h_pollutants",
+            n_parsed,
+            n_changed,
+            elapsed_ms,
+        )
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="epd_24h_pollutants",
+            status="error",
+            rows_parsed=0,
+            rows_changed=0,
+            duration_ms=elapsed_ms,
+            error_msg=str(exc),
+        )
+        logger.error("Failed collecting epd_24h_pollutants: %s", exc)
 
     # 4. HKO Astronomy (SRS + MRS) — only fetch monthly schedule if today or tomorrow is absent
     now_dt = datetime.now(HKT)
@@ -477,6 +519,95 @@ def collect_light_and_env(
                 error_msg=str(exc),
             )
             logger.error("Failed collecting %s: %s", src_name, exc)
+
+    # 4b. HKO Grass Temperature (17:00-08:00) & Direct/Diffuse Solar Radiation
+    started = time.monotonic()
+    fetched_at = now_hkt_iso()
+    try:
+        opt_rows: list[dict[str, object]] = []
+        grass_csv = external.fetch_text(external.HKO_GRASS_TEMP_CSV_URL, timeout=15)
+        opt_rows.extend(external.parse_hko_grass_temp(grass_csv, fetched_at=fetched_at))
+        solar_csv = external.fetch_text(external.HKO_SOLAR_RAD_CSV_URL, timeout=15)
+        opt_rows.extend(external.parse_hko_solar_radiation(solar_csv, fetched_at=fetched_at))
+        n_parsed, n_changed = db.upsert_hko_optical_obs(conn, opt_rows)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="hko_grass_solar",
+            status="ok",
+            rows_parsed=n_parsed,
+            rows_changed=n_changed,
+            duration_ms=elapsed_ms,
+        )
+        logger.info(
+            "%-28s | parsed=%5d | upserted=%5d | %4dms",
+            "hko_grass_solar",
+            n_parsed,
+            n_changed,
+            elapsed_ms,
+        )
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="hko_grass_solar",
+            status="error",
+            rows_parsed=0,
+            rows_changed=0,
+            duration_ms=elapsed_ms,
+            error_msg=str(exc),
+        )
+        logger.error("Failed collecting hko_grass_solar: %s", exc)
+
+    # 4c. HKO Weather Camera Upper-Sky Photometry (CWB, VPB, WGL, CP1 — numbers only, no images stored)
+    started = time.monotonic()
+    fetched_at = now_hkt_iso()
+    try:
+        astro_row = conn.execute(
+            "SELECT sunrise, sunset FROM hko_astronomy_daily WHERE obs_date = ?",
+            (now_dt.date().isoformat(),),
+        ).fetchone()
+        sunrise_s = (astro_row["sunrise"] if astro_row and astro_row["sunrise"] else "06:45")
+        sunset_s = (astro_row["sunset"] if astro_row and astro_row["sunset"] else "18:00")
+        cur_hhmm = now_dt.strftime("%H:%M")
+        is_night = cur_hhmm >= sunset_s or cur_hhmm < sunrise_s
+
+        cam_rows = external.fetch_hko_sky_camera_photometry(
+            is_night=is_night, fetched_at=fetched_at
+        )
+        n_parsed, n_changed = db.upsert_hko_sky_camera_obs(conn, cam_rows)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="hko_sky_cameras",
+            status="ok",
+            rows_parsed=n_parsed,
+            rows_changed=n_changed,
+            duration_ms=elapsed_ms,
+        )
+        logger.info(
+            "%-28s | parsed=%5d | upserted=%5d | %4dms",
+            "hko_sky_cameras",
+            n_parsed,
+            n_changed,
+            elapsed_ms,
+        )
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        db.log_fetch(
+            conn,
+            fetched_at=fetched_at,
+            source="hko_sky_cameras",
+            status="error",
+            rows_parsed=0,
+            rows_changed=0,
+            duration_ms=elapsed_ms,
+            error_msg=str(exc),
+        )
+        logger.error("Failed collecting hko_sky_cameras: %s", exc)
 
     # 5. HyD Lamp Post Inventory (~145k rows -> compact JSON summary, refresh weekly)
     lamp_age = db.get_hk_light_inventory_age_days(conn, "hyd_lamppost_summary")
