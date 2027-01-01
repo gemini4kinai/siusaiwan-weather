@@ -1,31 +1,31 @@
 {
-  "generated_at": "2027-01-02T03:12:43+08:00",
+  "generated_at": "2027-01-02T03:51:19+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 36190,
+    "observations_1min_count": 36228,
     "paired_hours_count": 604
   },
   "current": {
-    "observed_at": "2027-01-02T03:10:00+08:00",
-    "temp_out": 15.3,
-    "heat_index": 14.6,
-    "wind_chill": 15.3,
-    "humidity_out": 63,
-    "dew_point": 8.3,
-    "dew_point_spread": 7.0,
+    "observed_at": "2027-01-02T03:48:00+08:00",
+    "temp_out": 15.1,
+    "heat_index": 14.5,
+    "wind_chill": 15.1,
+    "humidity_out": 65,
+    "dew_point": 8.6,
+    "dew_point_spread": 6.5,
     "moisture_label": "乾爽",
-    "barometer_raw": 1026.4,
-    "barometer_msl": 1025.4,
-    "barometer_delta_3h": 0.3,
-    "wind_dir": "E",
-    "wind_dir_zh": "東風",
-    "wind_dir_deg": 90.0,
-    "wind_speed": 1.6,
-    "wind_gust": 4.8,
+    "barometer_raw": 1026.2,
+    "barometer_msl": 1025.2,
+    "barometer_delta_3h": 0.1,
+    "wind_dir": "ESE",
+    "wind_dir_zh": "東偏東南風",
+    "wind_dir_deg": 112.5,
+    "wind_speed": 3.2,
+    "wind_gust": 17.7,
     "wind_speed_10m": 1.6,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
@@ -34,8 +34,8 @@
     "uv_index": 0.0,
     "today_high_temp": 15.9,
     "today_high_temp_time": "00:01",
-    "today_low_temp": 15.3,
-    "today_low_temp_time": "03:03",
+    "today_low_temp": 15.1,
+    "today_low_temp_time": "03:40",
     "today_high_uv": 0.0,
     "today_high_solar": 0
   },
@@ -48,9 +48,9 @@
     },
     "humidity": {
       "title": "潮濕與防潮",
-      "badge": "適中 55–64% · 舒適",
+      "badge": "適中 55–65% · 舒適",
       "tone": "good",
-      "desc": "濕度大致維持在 55% 至 64%（平均 60%），體感舒適不悶濕。"
+      "desc": "濕度大致維持在 55% 至 65%（平均 61%），體感舒適不悶濕。"
     },
     "rain_wind": {
       "title": "降雨共識與風勢",
@@ -62,9 +62,9 @@
   "monthly_records": {
     "month": "2027-01",
     "month_label": "2027 年 1 月",
-    "obs_count": 1631,
-    "min_temp_c": 15.3,
-    "min_temp_at": "01/02 02:43",
+    "obs_count": 1669,
+    "min_temp_c": 15.1,
+    "min_temp_at": "01/02 03:43",
     "max_temp_c": 19.9,
     "max_temp_at": "01/01 00:02",
     "avg_temp_c": 16.6,
@@ -78,13 +78,13 @@
   "nowcast": {
     "zambretti": {
       "z_score": 2,
-      "pressure_msl_calibrated": 1025.4,
+      "pressure_msl_calibrated": 1025.2,
       "summary": "大致天晴，天色良好",
       "trend": {
         "code": "steady",
         "label": "平穩",
         "arrow": "→",
-        "delta_3h": 0.3
+        "delta_3h": 0.1
       }
     },
     "solar_drop": {
@@ -117,31 +117,31 @@
         "place": "筲箕灣",
         "temp": 15.0,
         "recorded_at": "2027-01-02T03:00:00+08:00",
-        "siusaiwan_diff": 0.3
+        "siusaiwan_diff": 0.1
       },
       {
         "place": "將軍澳",
         "temp": 15.0,
         "recorded_at": "2027-01-02T03:00:00+08:00",
-        "siusaiwan_diff": 0.3
+        "siusaiwan_diff": 0.1
       },
       {
         "place": "香港天文台",
         "temp": 16.0,
         "recorded_at": "2027-01-02T03:00:00+08:00",
-        "siusaiwan_diff": -0.7
+        "siusaiwan_diff": -0.9
       },
       {
         "place": "跑馬地",
         "temp": 16.0,
         "recorded_at": "2027-01-02T03:00:00+08:00",
-        "siusaiwan_diff": -0.7
+        "siusaiwan_diff": -0.9
       },
       {
         "place": "赤柱",
         "temp": 15.0,
         "recorded_at": "2027-01-02T03:00:00+08:00",
-        "siusaiwan_diff": 0.3
+        "siusaiwan_diff": 0.1
       }
     ],
     "eastern_district_rain_1h_mm": 0.0,
@@ -166,7 +166,7 @@
       }
     },
     "local_forecast": {
-      "update_time": "2027-01-02T02:45:00+08:00",
+      "update_time": "2027-01-02T03:45:00+08:00",
       "period": "本港地區今日天氣預測",
       "general_situation": "乾燥的冬季季候風正影響華南。同時，一道廣闊雲帶覆蓋該區。",
       "desc": "大致多雲及乾燥。早晚相當清涼，市區最低氣溫約14度，新界再低兩三度，部分地區寒冷。日間部分時間天色明朗，最高氣溫約17度。吹和緩偏北風，初時風勢清勁。",
@@ -540,12 +540,12 @@
     {
       "time": "2027-01-02T03:00:00+08:00",
       "hour_label": "01/02 03:00",
-      "actual_temp": 15.3,
+      "actual_temp": 15.23,
       "model_temp": 13.4,
-      "actual_hum": 64.2,
-      "actual_barometer": 1026.35,
+      "actual_hum": 64.0,
+      "actual_barometer": 1026.26,
       "actual_rain": 0.0,
-      "actual_wind_speed": 1.16,
+      "actual_wind_speed": 2.97,
       "actual_solar_rad": 0.0
     }
   ],
@@ -555,22 +555,22 @@
       "hour_label": "01/02 04:00",
       "lead_hours": 1,
       "model_temp": 12.2,
-      "corrected_temp": 15.2,
+      "corrected_temp": 15.0,
       "ecmwf_ifs_temp": 12.5,
-      "ecmwf_ifs_cal": 15.4,
+      "ecmwf_ifs_cal": 15.3,
       "ecmwf_aifs_temp": 14.1,
-      "ecmwf_aifs_cal": 15.4,
+      "ecmwf_aifs_cal": 15.3,
       "icon_temp": 13.5,
-      "icon_cal": 15.1,
+      "icon_cal": 14.9,
       "gfs_temp": 15.3,
-      "gfs_cal": 15.2,
+      "gfs_cal": 15.1,
       "jma_temp": 11.4,
-      "jma_cal": 15.2,
+      "jma_cal": 15.1,
       "ensemble_std_c": 0.19,
       "ensemble_spread_c": 0.55,
-      "temp_adjustment": 3.0,
+      "temp_adjustment": 2.8,
       "model_hum": 57.0,
-      "corrected_hum": 63,
+      "corrected_hum": 65,
       "raw_precip_prob": 0.0,
       "precip_prob": 0,
       "rain": 0.0,
@@ -594,22 +594,22 @@
       "hour_label": "01/02 05:00",
       "lead_hours": 2,
       "model_temp": 12.0,
-      "corrected_temp": 15.1,
+      "corrected_temp": 15.0,
       "ecmwf_ifs_temp": 12.1,
-      "ecmwf_ifs_cal": 15.3,
+      "ecmwf_ifs_cal": 15.2,
       "ecmwf_aifs_temp": 13.9,
-      "ecmwf_aifs_cal": 15.5,
+      "ecmwf_aifs_cal": 15.4,
       "icon_temp": 13.3,
-      "icon_cal": 14.9,
+      "icon_cal": 14.8,
       "gfs_temp": 15.0,
-      "gfs_cal": 15.1,
+      "gfs_cal": 15.0,
       "jma_temp": 11.2,
-      "jma_cal": 15.2,
+      "jma_cal": 15.1,
       "ensemble_std_c": 0.21,
       "ensemble_spread_c": 0.59,
-      "temp_adjustment": 3.1,
+      "temp_adjustment": 3.0,
       "model_hum": 57.0,
-      "corrected_hum": 64,
+      "corrected_hum": 65,
       "raw_precip_prob": 0.0,
       "precip_prob": 0,
       "rain": 0.0,
@@ -633,22 +633,22 @@
       "hour_label": "01/02 06:00",
       "lead_hours": 3,
       "model_temp": 11.8,
-      "corrected_temp": 15.1,
+      "corrected_temp": 15.0,
       "ecmwf_ifs_temp": 11.8,
       "ecmwf_ifs_cal": 15.2,
       "ecmwf_aifs_temp": 13.7,
-      "ecmwf_aifs_cal": 15.5,
+      "ecmwf_aifs_cal": 15.4,
       "icon_temp": 13.3,
-      "icon_cal": 15.0,
+      "icon_cal": 14.9,
       "gfs_temp": 14.8,
-      "gfs_cal": 15.1,
+      "gfs_cal": 15.0,
       "jma_temp": 11.0,
-      "jma_cal": 15.2,
+      "jma_cal": 15.1,
       "ensemble_std_c": 0.17,
       "ensemble_spread_c": 0.54,
-      "temp_adjustment": 3.3,
+      "temp_adjustment": 3.2,
       "model_hum": 57.0,
-      "corrected_hum": 64,
+      "corrected_hum": 65,
       "raw_precip_prob": 0.0,
       "precip_prob": 0,
       "rain": 0.0,
@@ -672,22 +672,22 @@
       "hour_label": "01/02 07:00",
       "lead_hours": 4,
       "model_temp": 11.6,
-      "corrected_temp": 15.1,
+      "corrected_temp": 15.0,
       "ecmwf_ifs_temp": 11.6,
       "ecmwf_ifs_cal": 15.1,
       "ecmwf_aifs_temp": 13.6,
-      "ecmwf_aifs_cal": 15.6,
+      "ecmwf_aifs_cal": 15.5,
       "icon_temp": 13.2,
-      "icon_cal": 15.0,
+      "icon_cal": 14.9,
       "gfs_temp": 14.6,
-      "gfs_cal": 15.0,
+      "gfs_cal": 14.9,
       "jma_temp": 10.9,
-      "jma_cal": 15.2,
+      "jma_cal": 15.1,
       "ensemble_std_c": 0.21,
       "ensemble_spread_c": 0.71,
-      "temp_adjustment": 3.5,
+      "temp_adjustment": 3.4,
       "model_hum": 56.0,
-      "corrected_hum": 64,
+      "corrected_hum": 65,
       "raw_precip_prob": 0.0,
       "precip_prob": 0,
       "rain": 0.0,
@@ -711,20 +711,20 @@
       "hour_label": "01/02 08:00",
       "lead_hours": 5,
       "model_temp": 12.2,
-      "corrected_temp": 15.2,
+      "corrected_temp": 15.1,
       "ecmwf_ifs_temp": 11.8,
       "ecmwf_ifs_cal": 15.1,
       "ecmwf_aifs_temp": 13.7,
-      "ecmwf_aifs_cal": 15.8,
+      "ecmwf_aifs_cal": 15.7,
       "icon_temp": 13.3,
-      "icon_cal": 15.1,
+      "icon_cal": 15.0,
       "gfs_temp": 14.6,
       "gfs_cal": 15.0,
       "jma_temp": 11.1,
-      "jma_cal": 15.3,
+      "jma_cal": 15.2,
       "ensemble_std_c": 0.24,
       "ensemble_spread_c": 0.78,
-      "temp_adjustment": 3.0,
+      "temp_adjustment": 2.9,
       "model_hum": 53.0,
       "corrected_hum": 64,
       "raw_precip_prob": 0.0,
@@ -754,7 +754,7 @@
       "ecmwf_ifs_temp": 12.6,
       "ecmwf_ifs_cal": 15.5,
       "ecmwf_aifs_temp": 14.0,
-      "ecmwf_aifs_cal": 16.1,
+      "ecmwf_aifs_cal": 16.0,
       "icon_temp": 13.9,
       "icon_cal": 15.5,
       "gfs_temp": 14.8,
@@ -791,7 +791,7 @@
       "model_temp": 14.3,
       "corrected_temp": 15.8,
       "ecmwf_ifs_temp": 13.9,
-      "ecmwf_ifs_cal": 16.0,
+      "ecmwf_ifs_cal": 15.9,
       "ecmwf_aifs_temp": 14.5,
       "ecmwf_aifs_cal": 16.3,
       "icon_temp": 14.3,
@@ -828,20 +828,20 @@
       "hour_label": "01/02 11:00",
       "lead_hours": 8,
       "model_temp": 15.6,
-      "corrected_temp": 16.3,
+      "corrected_temp": 16.2,
       "ecmwf_ifs_temp": 15.0,
       "ecmwf_ifs_cal": 16.4,
       "ecmwf_aifs_temp": 15.2,
       "ecmwf_aifs_cal": 16.7,
       "icon_temp": 14.8,
-      "icon_cal": 16.1,
+      "icon_cal": 16.0,
       "gfs_temp": 15.8,
       "gfs_cal": 16.1,
       "jma_temp": 13.3,
-      "jma_cal": 16.1,
+      "jma_cal": 16.0,
       "ensemble_std_c": 0.23,
       "ensemble_spread_c": 0.65,
-      "temp_adjustment": 0.7,
+      "temp_adjustment": 0.6,
       "model_hum": 45.0,
       "corrected_hum": 63,
       "raw_precip_prob": 0.0,
@@ -879,7 +879,7 @@
       "jma_temp": 14.2,
       "jma_cal": 16.2,
       "ensemble_std_c": 0.19,
-      "ensemble_spread_c": 0.66,
+      "ensemble_spread_c": 0.65,
       "temp_adjustment": 0.2,
       "model_hum": 44.0,
       "corrected_hum": 63,
@@ -1027,7 +1027,7 @@
       "ecmwf_ifs_temp": 16.3,
       "ecmwf_ifs_cal": 16.2,
       "ecmwf_aifs_temp": 16.5,
-      "ecmwf_aifs_cal": 16.7,
+      "ecmwf_aifs_cal": 16.6,
       "icon_temp": 14.6,
       "icon_cal": 15.0,
       "gfs_temp": 16.3,
@@ -1035,7 +1035,7 @@
       "jma_temp": 15.7,
       "jma_cal": 16.3,
       "ensemble_std_c": 0.64,
-      "ensemble_spread_c": 1.69,
+      "ensemble_spread_c": 1.68,
       "temp_adjustment": -0.7,
       "model_hum": 40.0,
       "corrected_hum": 61,
@@ -2507,19 +2507,19 @@
     "global_temp_bias_c": 1.2,
     "global_hum_bias_pct": 9.5,
     "global_pressure_bias_hpa": 1.01,
-    "current_temp_residual_c": -0.69,
+    "current_temp_residual_c": -0.89,
     "daytime_cloud_delta_c": 0.81,
     "wind_calibration": {
       "samples": 604,
-      "global_ratio": 0.226,
+      "global_ratio": 0.227,
       "sector_ratios": {
         "east_coastal": 0.253,
         "north_continental": 0.214,
         "south_marine": 0.216,
-        "unknown": 0.226
+        "unknown": 0.227
       },
-      "raw_mae_kmh": 9.53,
-      "cal_mae_kmh": 1.55,
+      "raw_mae_kmh": 9.52,
+      "cal_mae_kmh": 1.54,
       "improvement_pct": 83.8
     },
     "wind_regimes": [
@@ -2536,7 +2536,7 @@
         "label": "偏北／西北大陸季候風",
         "samples": 372,
         "effective_weight": 216.9,
-        "temp_adj_c": 0.19,
+        "temp_adj_c": 0.18,
         "hum_adj_pct": 1.8
       },
       {
@@ -2577,7 +2577,7 @@
         "hour": 4,
         "label": "04:00",
         "temp_bias_c": 2.26,
-        "hum_bias_pct": 7.2
+        "hum_bias_pct": 7.1
       },
       {
         "hour": 5,
@@ -2760,13 +2760,13 @@
   },
   "light_pollution": {
     "current_assessment": {
-      "scattering_index": 59,
+      "scattering_index": 60,
       "scattering_level": "medium",
       "scattering_label": "中度散射",
-      "stargazing_score": 43,
+      "stargazing_score": 42,
       "stargazing_level": "poor",
       "stargazing_label": "欠佳（受雲霧或強光散射影響）",
-      "estimated_nsb_mag": 16.23,
+      "estimated_nsb_mag": 16.21,
       "bortle_reference": "Bortle 9 級（雲霧反射強化市區光害）",
       "breakdown": {
         "cloud_reflection": {
@@ -2775,14 +2775,14 @@
           "value_pct": 96.0
         },
         "humidity_mie": {
-          "score": 7.2,
+          "score": 8.0,
           "max": 25,
-          "value_pct": 63
+          "value_pct": 65
         },
         "aerosol_visibility": {
-          "score": 13.5,
+          "score": 13.9,
           "max": 25,
-          "visibility_km": 19.0,
+          "visibility_km": 18.0,
           "eastern_aqhi": 4,
           "aod": 0.57,
           "pm2_5": 44.2
@@ -2809,8 +2809,8 @@
       "charter_lights_off": "23:00",
       "moon_phase": {
         "age_days": 23.4,
-        "phase_fraction": 0.791,
-        "illumination_pct": 37.3,
+        "phase_fraction": 0.792,
+        "illumination_pct": 37.1,
         "label": "下弦月",
         "icon": "🌗"
       },
@@ -2827,19 +2827,19 @@
       "is_post_charter": true
     },
     "visibility": {
-      "updated_at": "2027-01-02T03:00:00+08:00",
-      "sai_wan_ho_km": 19.0,
+      "updated_at": "2027-01-02T03:40:00+08:00",
+      "sai_wan_ho_km": 18.0,
       "stations": [
         {
           "station": "西灣河",
-          "visibility_km": 19.0,
-          "raw_text": "19 公里",
+          "visibility_km": 18.0,
+          "raw_text": "18 公里",
           "is_nearest": true
         },
         {
           "station": "橫瀾島",
-          "visibility_km": 18.0,
-          "raw_text": "18 公里",
+          "visibility_km": 17.0,
+          "raw_text": "17 公里",
           "is_nearest": false
         },
         {
@@ -2850,8 +2850,8 @@
         },
         {
           "station": "赤鱲角",
-          "visibility_km": 16.0,
-          "raw_text": "16 公里",
+          "visibility_km": 15.0,
+          "raw_text": "15 公里",
           "is_nearest": false
         }
       ]
@@ -2860,7 +2860,7 @@
       "aqhi_updated_at": "2027-01-02T02:30:00+08:00",
       "eastern_aqhi": 4,
       "eastern_risk_zh": "中",
-      "siusaiwan_pm2_5": 39.6,
+      "siusaiwan_pm2_5": 39.3,
       "siusaiwan_pm2_5_source": "環保署東區實測",
       "siusaiwan_pm10": 44.8,
       "siusaiwan_aod": 0.57,
@@ -3055,13 +3055,13 @@
         "is_night": true,
         "is_post_charter": true,
         "cloud_cover": 89.0,
-        "humidity": 63,
+        "humidity": 65,
         "pm2_5": 41.3,
         "aod": 0.54,
         "precip_prob": 0,
-        "scattering_index": 56,
-        "stargazing_score": 46,
-        "estimated_nsb_mag": 16.37
+        "scattering_index": 57,
+        "stargazing_score": 45,
+        "estimated_nsb_mag": 16.35
       },
       {
         "time": "2027-01-02T05:00:00+08:00",
@@ -3070,13 +3070,13 @@
         "is_night": true,
         "is_post_charter": true,
         "cloud_cover": 97.0,
-        "humidity": 64,
+        "humidity": 65,
         "pm2_5": 38.4,
         "aod": 0.53,
         "precip_prob": 0,
-        "scattering_index": 59,
-        "stargazing_score": 43,
-        "estimated_nsb_mag": 16.21
+        "scattering_index": 60,
+        "stargazing_score": 42,
+        "estimated_nsb_mag": 16.2
       },
       {
         "time": "2027-01-02T06:00:00+08:00",
@@ -3085,7 +3085,7 @@
         "is_night": true,
         "is_post_charter": true,
         "cloud_cover": 84.0,
-        "humidity": 64,
+        "humidity": 65,
         "pm2_5": 36.0,
         "aod": 0.53,
         "precip_prob": 0,
@@ -3100,13 +3100,13 @@
         "is_night": false,
         "is_post_charter": false,
         "cloud_cover": 97.0,
-        "humidity": 64,
+        "humidity": 65,
         "pm2_5": 34.8,
         "aod": 0.52,
         "precip_prob": 0,
         "scattering_index": 68,
         "stargazing_score": 36,
-        "estimated_nsb_mag": 16.08
+        "estimated_nsb_mag": 16.07
       },
       {
         "time": "2027-01-02T08:00:00+08:00",
@@ -3736,41 +3736,32 @@
         "time": "2027-01-02T03:00:00+08:00",
         "hour_label": "01/02 03:00",
         "is_night": true,
-        "actual_hum": 64.2,
+        "actual_hum": 64.0,
         "cloud_cover": 100.0,
-        "swh_visibility_km": 19.0,
+        "swh_visibility_km": 18.5,
         "eastern_aqhi": null,
-        "epd_pm2_5": null,
+        "epd_pm2_5": 39.3,
         "pm2_5": 44.2,
         "aod": 0.57,
-        "cwb_sky_luma": 49.56,
-        "vpb_sky_luma": 141.2
+        "cwb_sky_luma": 48.31,
+        "vpb_sky_luma": 140.24
       }
     ],
     "backtest_verification": {
       "pm25_verification": {
-        "paired_hours": 83,
-        "evaluated_hours": 81,
+        "paired_hours": 84,
+        "evaluated_hours": 82,
         "aq_snapshot_runs": 60,
-        "latest_epd_at": "2027-01-02T02:00:00+08:00",
-        "latest_epd_pm2_5": 39.6,
-        "latest_epd_pm10": 48.3,
-        "latest_epd_no2": 14.5,
-        "latest_epd_o3": 100.2,
-        "raw_mae_ugm3": 11.82,
-        "calibrated_mae_ugm3": 2.99,
+        "latest_epd_at": "2027-01-02T03:00:00+08:00",
+        "latest_epd_pm2_5": 39.3,
+        "latest_epd_pm10": 47.5,
+        "latest_epd_no2": 16.8,
+        "latest_epd_o3": 98.9,
+        "raw_mae_ugm3": 11.74,
+        "calibrated_mae_ugm3": 2.97,
         "improvement_pct": 74.7,
-        "mean_model_bias_ugm3": 9.24,
+        "mean_model_bias_ugm3": 9.19,
         "series_24h": [
-          {
-            "time": "2027-01-01T03:00:00+08:00",
-            "hour_label": "03:00",
-            "day_hour_label": "01/01 03:00",
-            "epd_pm2_5": 14.4,
-            "model_pm2_5": 27.4,
-            "calibrated_pm2_5": 24.6,
-            "actual_hum": 72.7
-          },
           {
             "time": "2027-01-01T04:00:00+08:00",
             "hour_label": "04:00",
@@ -3977,65 +3968,74 @@
             "model_pm2_5": 46.3,
             "calibrated_pm2_5": 40.2,
             "actual_hum": 64.8
+          },
+          {
+            "time": "2027-01-02T03:00:00+08:00",
+            "hour_label": "03:00",
+            "day_hour_label": "01/02 03:00",
+            "epd_pm2_5": 39.3,
+            "model_pm2_5": 44.2,
+            "calibrated_pm2_5": 38.5,
+            "actual_hum": 64.0
           }
         ]
       },
       "sky_cameras": {
-        "total_frames": 308,
-        "night_frames": 192,
+        "total_frames": 312,
+        "night_frames": 196,
         "night_hours": 36,
         "cameras": [
           {
             "camera_code": "CWB",
             "camera_zh": "清水灣",
-            "recorded_at": "2027-01-02T03:10:00+08:00",
+            "recorded_at": "2027-01-02T03:50:00+08:00",
             "is_night": true,
-            "sky_luma_median": 49.56,
-            "sky_luma_p90": 79.27,
+            "sky_luma_median": 47.07,
+            "sky_luma_p90": 76.27,
             "rb_ratio": 1.46,
-            "sky_std": 17.38
+            "sky_std": 16.53
           },
           {
             "camera_code": "VPB",
             "camera_zh": "太平山",
-            "recorded_at": "2027-01-02T03:10:00+08:00",
+            "recorded_at": "2027-01-02T03:50:00+08:00",
             "is_night": true,
-            "sky_luma_median": 141.2,
-            "sky_luma_p90": 145.05,
-            "rb_ratio": 1.087,
-            "sky_std": 4.34
+            "sky_luma_median": 139.27,
+            "sky_luma_p90": 142.92,
+            "rb_ratio": 1.088,
+            "sky_std": 3.72
           },
           {
             "camera_code": "WGL",
             "camera_zh": "橫瀾島",
-            "recorded_at": "2027-01-02T03:11:00+08:00",
+            "recorded_at": "2027-01-02T03:50:00+08:00",
             "is_night": true,
-            "sky_luma_median": 40.86,
+            "sky_luma_median": 39.86,
             "sky_luma_p90": 43.86,
-            "rb_ratio": 1.049,
-            "sky_std": 2.28
+            "rb_ratio": 1.046,
+            "sky_std": 2.36
           },
           {
             "camera_code": "CP1",
             "camera_zh": "中環碼頭",
-            "recorded_at": "2027-01-02T03:10:00+08:00",
+            "recorded_at": "2027-01-02T03:50:00+08:00",
             "is_night": true,
-            "sky_luma_median": 96.78,
-            "sky_luma_p90": 106.49,
-            "rb_ratio": 2.399,
-            "sky_std": 8.55
+            "sky_luma_median": 96.22,
+            "sky_luma_p90": 105.99,
+            "rb_ratio": 2.396,
+            "sky_std": 8.68
           }
         ],
         "charter_23_effect": {
           "evaluated": true,
           "pre_23_luma": 94.9,
-          "post_23_luma": 85.7,
-          "drop_pct": 9.7
+          "post_23_luma": 86.1,
+          "drop_pct": 9.3
         }
       },
       "optical_proxies": {
         "grass_temp_c": 12.7,
-        "grass_recorded_at": "2027-01-02T03:00:00+08:00",
+        "grass_recorded_at": "2027-01-02T03:40:00+08:00",
         "radiative_cooling_delta_c": 3.3,
         "radiative_cooling_label": "晴朗強輻射冷卻（雲層薄／少雲）",
         "diffuse_fraction": 0.94,
@@ -4047,7 +4047,7 @@
         {
           "key": "epd_pm25",
           "label": "東區 PM2.5 實測 vs. 模型對照",
-          "samples": 83,
+          "samples": 84,
           "target": 168,
           "unit": "小時",
           "status": "已啟用因果回測"
@@ -4055,7 +4055,7 @@
         {
           "key": "sky_cameras",
           "label": "天文台夜景天空光度（4 站）",
-          "samples": 192,
+          "samples": 196,
           "target": 240,
           "unit": "幀夜景",
           "status": "已啟用分析"
@@ -4063,7 +4063,7 @@
         {
           "key": "visibility",
           "label": "西灣河 10 分鐘實測能見度",
-          "samples": 80,
+          "samples": 81,
           "target": 288,
           "unit": "筆實測",
           "status": "持續每 10 分鐘入庫"
@@ -4071,7 +4071,7 @@
         {
           "key": "grass_temp",
           "label": "夜間草溫輻射冷卻（雲量代理）",
-          "samples": 171,
+          "samples": 174,
           "target": 120,
           "unit": "筆實測",
           "status": "每日 17:00–08:00 自動收集"
@@ -8379,7 +8379,7 @@
     },
     "insights": [
       "雲層偏厚（雲量約 96%），市區向上溢散的人造燈光易經雲底反射，令小西灣夜空明顯變亮。",
-      "鄰近的西灣河站 10 分鐘平均能見度達 19 公里，大氣光學透明度良好。",
+      "鄰近的西灣河站 10 分鐘平均能見度達 18 公里，大氣光學透明度良好。",
       "環保署東區 AQHI 為 4，小西灣氣溶膠光學厚度（AOD）約 0.57，可同步追蹤懸浮粒子對夜空散射的貢獻。",
       "今夜推算最佳低光害散射時段：01/03 03:00（觀星評分 64/100）；晚上 23:00《戶外燈光約章》熄燈後背景人造光通常進一步下降。",
       "根據路政署開放數據，本校半徑 1 公里內共有 388 支公共街燈（密度 124 支/km²），遠低於油尖旺等核心商業區。"
