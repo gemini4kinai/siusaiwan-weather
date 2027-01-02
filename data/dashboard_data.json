@@ -1,37 +1,37 @@
 {
-  "generated_at": "2027-01-02T14:07:09+08:00",
+  "generated_at": "2027-01-02T14:57:59+08:00",
   "station": {
     "name": "香港東區・小西灣（嶺南衡怡紀念中學氣象站）",
     "short_name": "小西灣",
     "latitude": 22.2644,
     "longitude": 114.2498,
     "elevation_m": 32,
-    "observations_1min_count": 36844,
+    "observations_1min_count": 36895,
     "paired_hours_count": 615
   },
   "current": {
-    "observed_at": "2027-01-02T14:04:00+08:00",
+    "observed_at": "2027-01-02T14:55:00+08:00",
     "temp_out": 17.7,
     "heat_index": 17.2,
     "wind_chill": 17.7,
     "humidity_out": 63,
-    "dew_point": 10.6,
-    "dew_point_spread": 7.1,
+    "dew_point": 10.5,
+    "dew_point_spread": 7.2,
     "moisture_label": "乾爽",
-    "barometer_raw": 1026.8,
-    "barometer_msl": 1025.8,
-    "barometer_delta_3h": -2.3,
-    "wind_dir": "E",
-    "wind_dir_zh": "東風",
-    "wind_dir_deg": 90.0,
-    "wind_speed": 0.0,
-    "wind_gust": 1.6,
+    "barometer_raw": 1026.2,
+    "barometer_msl": 1025.2,
+    "barometer_delta_3h": -2.7,
+    "wind_dir": "S",
+    "wind_dir_zh": "南風",
+    "wind_dir_deg": 180.0,
+    "wind_speed": 1.6,
+    "wind_gust": 4.8,
     "wind_speed_10m": 1.6,
     "rain_rate": 0.0,
     "rain_past_1h": 0.0,
     "rain_today": 0.0,
-    "solar_rad": 211,
-    "uv_index": 2.1,
+    "solar_rad": 185,
+    "uv_index": 1.5,
     "today_high_temp": 17.9,
     "today_high_temp_time": "13:22",
     "today_low_temp": 14.6,
@@ -62,7 +62,7 @@
   "monthly_records": {
     "month": "2027-01",
     "month_label": "2027 年 1 月",
-    "obs_count": 2285,
+    "obs_count": 2336,
     "min_temp_c": 14.6,
     "min_temp_at": "01/02 06:27",
     "max_temp_c": 19.9,
@@ -77,22 +77,22 @@
   },
   "nowcast": {
     "zambretti": {
-      "z_score": 8,
-      "pressure_msl_calibrated": 1025.8,
-      "summary": "良好，稍後轉為有雨",
+      "z_score": 9,
+      "pressure_msl_calibrated": 1025.2,
+      "summary": "初時有驟雨，隨後轉好",
       "trend": {
         "code": "falling_fast",
         "label": "快速下降",
         "arrow": "↓↓",
-        "delta_3h": -2.3
+        "delta_3h": -2.7
       }
     },
     "solar_drop": {
       "active": false,
       "is_daytime": true,
       "label": "日照變化正常",
-      "recent_15m_avg": 316.3,
-      "past_60m_peak": 596.0
+      "recent_15m_avg": 150.3,
+      "past_60m_peak": 330.0
     },
     "rain_risk": {
       "score": 18,
@@ -103,7 +103,7 @@
       "intensity_range": "0 mm/hr",
       "intensity_desc": "暫無明顯降雨訊號，適合戶外活動",
       "reasons": [
-        "過去 3 小時氣壓急跌 2.3 hPa"
+        "過去 3 小時氣壓急跌 2.7 hPa"
       ],
       "tips": [
         "🌤️ 未來數小時六大模式降雨風險偏低，適合散步或戶外活動。",
@@ -166,7 +166,7 @@
       }
     },
     "local_forecast": {
-      "update_time": "2027-01-02T13:45:00+08:00",
+      "update_time": "2027-01-02T14:45:00+08:00",
       "period": "本港地區下午及今晚天氣預測",
       "general_situation": "乾燥的冬季季候風正影響華南。正午時分，本港多處地區的相對濕度維持在百分之五十左右。此外，一道廣闊雲帶覆蓋廣東。",
       "desc": "大致多雲及乾燥。下午短暫時間有陽光，今晚清涼。吹和緩偏北風，初時風勢清勁。",
@@ -540,13 +540,13 @@
     {
       "time": "2027-01-02T14:00:00+08:00",
       "hour_label": "01/02 14:00",
-      "actual_temp": 17.76,
+      "actual_temp": 17.69,
       "model_temp": 17.4,
-      "actual_hum": 63.8,
-      "actual_barometer": 1026.76,
+      "actual_hum": 63.6,
+      "actual_barometer": 1026.47,
       "actual_rain": 0.0,
-      "actual_wind_speed": 1.28,
-      "actual_solar_rad": 208.2
+      "actual_wind_speed": 1.37,
+      "actual_solar_rad": 167.8
     }
   ],
   "forecast_48h": [
@@ -559,13 +559,13 @@
       "ecmwf_ifs_temp": 16.4,
       "ecmwf_ifs_cal": 17.4,
       "ecmwf_aifs_temp": 16.9,
-      "ecmwf_aifs_cal": 17.6,
+      "ecmwf_aifs_cal": 17.5,
       "icon_temp": 15.4,
       "icon_cal": 16.9,
       "gfs_temp": 16.9,
       "gfs_cal": 17.8,
       "jma_temp": 16.0,
-      "jma_cal": 17.3,
+      "jma_cal": 17.4,
       "ensemble_std_c": 0.32,
       "ensemble_spread_c": 0.81,
       "temp_adjustment": -0.2,
@@ -1068,7 +1068,7 @@
       "ecmwf_aifs_temp": 13.5,
       "ecmwf_aifs_cal": 15.5,
       "icon_temp": 12.8,
-      "icon_cal": 14.7,
+      "icon_cal": 14.6,
       "gfs_temp": 14.1,
       "gfs_cal": 14.7,
       "jma_temp": 10.9,
@@ -1386,7 +1386,7 @@
       "jma_temp": 16.1,
       "jma_cal": 17.4,
       "ensemble_std_c": 0.19,
-      "ensemble_spread_c": 0.55,
+      "ensemble_spread_c": 0.56,
       "temp_adjustment": -0.4,
       "model_hum": 30.0,
       "corrected_hum": 51,
@@ -1424,8 +1424,8 @@
       "gfs_cal": 17.0,
       "jma_temp": 17.4,
       "jma_cal": 17.8,
-      "ensemble_std_c": 0.36,
-      "ensemble_spread_c": 1.15,
+      "ensemble_std_c": 0.37,
+      "ensemble_spread_c": 1.16,
       "temp_adjustment": -0.7,
       "model_hum": 31.0,
       "corrected_hum": 53,
@@ -1620,7 +1620,7 @@
       "jma_temp": 17.3,
       "jma_cal": 17.4,
       "ensemble_std_c": 0.59,
-      "ensemble_spread_c": 1.72,
+      "ensemble_spread_c": 1.73,
       "temp_adjustment": 1.2,
       "model_hum": 51.0,
       "corrected_hum": 64,
@@ -1776,7 +1776,7 @@
       "jma_temp": 15.6,
       "jma_cal": 17.7,
       "ensemble_std_c": 0.78,
-      "ensemble_spread_c": 2.35,
+      "ensemble_spread_c": 2.36,
       "temp_adjustment": 2.5,
       "model_hum": 68.0,
       "corrected_hum": 75,
@@ -1932,7 +1932,7 @@
       "jma_temp": 14.3,
       "jma_cal": 17.3,
       "ensemble_std_c": 0.86,
-      "ensemble_spread_c": 2.71,
+      "ensemble_spread_c": 2.72,
       "temp_adjustment": 2.4,
       "model_hum": 84.0,
       "corrected_hum": 80,
@@ -2158,7 +2158,7 @@
       "ecmwf_ifs_temp": 11.8,
       "ecmwf_ifs_cal": 15.1,
       "ecmwf_aifs_temp": 15.6,
-      "ecmwf_aifs_cal": 17.3,
+      "ecmwf_aifs_cal": 17.4,
       "icon_temp": 15.4,
       "icon_cal": 16.7,
       "gfs_temp": 17.2,
@@ -2204,8 +2204,8 @@
       "gfs_cal": 18.0,
       "jma_temp": 14.7,
       "jma_cal": 17.4,
-      "ensemble_std_c": 0.84,
-      "ensemble_spread_c": 2.64,
+      "ensemble_std_c": 0.85,
+      "ensemble_spread_c": 2.65,
       "temp_adjustment": 1.1,
       "model_hum": 63.0,
       "corrected_hum": 75,
@@ -2282,8 +2282,8 @@
       "gfs_cal": 18.2,
       "jma_temp": 17.1,
       "jma_cal": 18.4,
-      "ensemble_std_c": 0.5,
-      "ensemble_spread_c": 1.32,
+      "ensemble_std_c": 0.51,
+      "ensemble_spread_c": 1.33,
       "temp_adjustment": -0.3,
       "model_hum": 52.0,
       "corrected_hum": 72,
@@ -2388,7 +2388,7 @@
       "hour_label": "01/04 14:00",
       "lead_hours": 48,
       "model_temp": 20.4,
-      "corrected_temp": 18.0,
+      "corrected_temp": 17.9,
       "ecmwf_ifs_temp": 20.5,
       "ecmwf_ifs_cal": 18.4,
       "ecmwf_aifs_temp": 20.1,
@@ -2401,7 +2401,7 @@
       "jma_cal": 19.1,
       "ensemble_std_c": 0.83,
       "ensemble_spread_c": 2.35,
-      "temp_adjustment": -2.4,
+      "temp_adjustment": -2.5,
       "model_hum": 42.0,
       "corrected_hum": 69,
       "raw_precip_prob": 0.0,
@@ -2475,7 +2475,7 @@
         "short_label": "ECMWF AIFS",
         "weight_pct": 12.3,
         "cal_temp_mae_c": 0.94,
-        "raw_temp_bias_c": 0.99,
+        "raw_temp_bias_c": 0.98,
         "temp_slope": 0.91,
         "cloud_delta_c": 0.36,
         "samples": 615
@@ -2484,7 +2484,7 @@
         "id": "jma",
         "label": "JMA (日本氣象廳)",
         "short_label": "JMA",
-        "weight_pct": 7.3,
+        "weight_pct": 7.2,
         "cal_temp_mae_c": 1.26,
         "raw_temp_bias_c": 2.05,
         "temp_slope": 0.79,
@@ -2507,7 +2507,7 @@
     "global_temp_bias_c": 1.22,
     "global_hum_bias_pct": 9.7,
     "global_pressure_bias_hpa": 1.0,
-    "current_temp_residual_c": 1.42,
+    "current_temp_residual_c": 1.43,
     "daytime_cloud_delta_c": 0.81,
     "wind_calibration": {
       "samples": 615,
@@ -2630,7 +2630,7 @@
       {
         "hour": 13,
         "label": "13:00",
-        "temp_bias_c": -0.38,
+        "temp_bias_c": -0.39,
         "hum_bias_pct": 16.5
       },
       {
@@ -2704,7 +2704,7 @@
       {
         "lead_hours": 1,
         "samples": 566,
-        "temp_raw_mae_c": 1.76,
+        "temp_raw_mae_c": 1.75,
         "temp_corrected_mae_c": 0.28,
         "temp_raw_rmse_c": 2.15,
         "temp_corrected_rmse_c": 0.37,
@@ -2791,7 +2791,7 @@
           "score": 0.0,
           "max": 10
         },
-        "moonlight_penalty": 5.9
+        "moonlight_penalty": 5.8
       }
     },
     "astronomy": {
@@ -2809,8 +2809,8 @@
       "charter_lights_off": "23:00",
       "moon_phase": {
         "age_days": 23.8,
-        "phase_fraction": 0.806,
-        "illumination_pct": 32.7,
+        "phase_fraction": 0.807,
+        "illumination_pct": 32.4,
         "label": "下弦月",
         "icon": "🌗"
       },
@@ -2827,7 +2827,7 @@
       "is_post_charter": true
     },
     "visibility": {
-      "updated_at": "2027-01-02T13:50:00+08:00",
+      "updated_at": "2027-01-02T14:50:00+08:00",
       "sai_wan_ho_km": 13.0,
       "stations": [
         {
@@ -2838,20 +2838,20 @@
         },
         {
           "station": "橫瀾島",
-          "visibility_km": 14.0,
-          "raw_text": "14 公里",
-          "is_nearest": false
-        },
-        {
-          "station": "中環",
           "visibility_km": 13.0,
           "raw_text": "13 公里",
           "is_nearest": false
         },
         {
+          "station": "中環",
+          "visibility_km": 12.0,
+          "raw_text": "12 公里",
+          "is_nearest": false
+        },
+        {
           "station": "赤鱲角",
-          "visibility_km": 10.0,
-          "raw_text": "10 公里",
+          "visibility_km": 9.0,
+          "raw_text": "9 公里",
           "is_nearest": false
         }
       ]
@@ -2860,7 +2860,7 @@
       "aqhi_updated_at": "2027-01-02T13:30:00+08:00",
       "eastern_aqhi": 5,
       "eastern_risk_zh": "中",
-      "siusaiwan_pm2_5": 47.7,
+      "siusaiwan_pm2_5": 47.2,
       "siusaiwan_pm2_5_source": "環保署東區實測",
       "siusaiwan_pm10": 47.6,
       "siusaiwan_aod": 0.39,
@@ -3120,7 +3120,7 @@
         "aod": 0.29,
         "precip_prob": 0,
         "scattering_index": 49,
-        "stargazing_score": 52,
+        "stargazing_score": 53,
         "estimated_nsb_mag": 16.54
       },
       {
@@ -3270,7 +3270,7 @@
         "aod": 0.25,
         "precip_prob": 0,
         "scattering_index": 29,
-        "stargazing_score": 69,
+        "stargazing_score": 70,
         "estimated_nsb_mag": 17.36
       },
       {
@@ -3330,7 +3330,7 @@
         "aod": 0.33,
         "precip_prob": 0,
         "scattering_index": 22,
-        "stargazing_score": 75,
+        "stargazing_score": 76,
         "estimated_nsb_mag": 17.79
       },
       {
@@ -3345,7 +3345,7 @@
         "aod": 0.35,
         "precip_prob": 0,
         "scattering_index": 49,
-        "stargazing_score": 52,
+        "stargazing_score": 53,
         "estimated_nsb_mag": 16.6
       },
       {
@@ -3736,41 +3736,32 @@
         "time": "2027-01-02T14:00:00+08:00",
         "hour_label": "01/02 14:00",
         "is_night": false,
-        "actual_hum": 63.8,
+        "actual_hum": 63.6,
         "cloud_cover": 65.0,
-        "swh_visibility_km": null,
+        "swh_visibility_km": 13.0,
         "eastern_aqhi": null,
-        "epd_pm2_5": null,
+        "epd_pm2_5": 47.2,
         "pm2_5": 46.4,
         "aod": 0.39,
-        "cwb_sky_luma": 163.22,
-        "vpb_sky_luma": 173.43
+        "cwb_sky_luma": 162.72,
+        "vpb_sky_luma": 172.39
       }
     ],
     "backtest_verification": {
       "pm25_verification": {
-        "paired_hours": 94,
-        "evaluated_hours": 92,
+        "paired_hours": 95,
+        "evaluated_hours": 93,
         "aq_snapshot_runs": 71,
-        "latest_epd_at": "2027-01-02T13:00:00+08:00",
-        "latest_epd_pm2_5": 47.7,
-        "latest_epd_pm10": 56.3,
-        "latest_epd_no2": 32.9,
-        "latest_epd_o3": 107.3,
-        "raw_mae_ugm3": 10.65,
-        "calibrated_mae_ugm3": 2.81,
-        "improvement_pct": 73.6,
-        "mean_model_bias_ugm3": 8.39,
+        "latest_epd_at": "2027-01-02T14:00:00+08:00",
+        "latest_epd_pm2_5": 47.2,
+        "latest_epd_pm10": 55.7,
+        "latest_epd_no2": 39.0,
+        "latest_epd_o3": 109.4,
+        "raw_mae_ugm3": 10.54,
+        "calibrated_mae_ugm3": 2.8,
+        "improvement_pct": 73.4,
+        "mean_model_bias_ugm3": 8.29,
         "series_24h": [
-          {
-            "time": "2027-01-01T14:00:00+08:00",
-            "hour_label": "14:00",
-            "day_hour_label": "01/01 14:00",
-            "epd_pm2_5": 27.0,
-            "model_pm2_5": 58.3,
-            "calibrated_pm2_5": 22.3,
-            "actual_hum": 68.7
-          },
           {
             "time": "2027-01-01T15:00:00+08:00",
             "hour_label": "15:00",
@@ -3977,53 +3968,62 @@
             "model_pm2_5": 48.4,
             "calibrated_pm2_5": 42.9,
             "actual_hum": 63.0
+          },
+          {
+            "time": "2027-01-02T14:00:00+08:00",
+            "hour_label": "14:00",
+            "day_hour_label": "01/02 14:00",
+            "epd_pm2_5": 47.2,
+            "model_pm2_5": 46.4,
+            "calibrated_pm2_5": 45.5,
+            "actual_hum": 63.6
           }
         ]
       },
       "sky_cameras": {
-        "total_frames": 372,
+        "total_frames": 376,
         "night_frames": 216,
         "night_hours": 39,
         "cameras": [
           {
             "camera_code": "CWB",
             "camera_zh": "清水灣",
-            "recorded_at": "2027-01-02T14:05:00+08:00",
+            "recorded_at": "2027-01-02T14:55:00+08:00",
             "is_night": false,
-            "sky_luma_median": 163.22,
-            "sky_luma_p90": 180.35,
-            "rb_ratio": 0.962,
-            "sky_std": 11.25
+            "sky_luma_median": 162.23,
+            "sky_luma_p90": 186.99,
+            "rb_ratio": 0.998,
+            "sky_std": 15.94
           },
           {
             "camera_code": "VPB",
             "camera_zh": "太平山",
-            "recorded_at": "2027-01-02T14:05:00+08:00",
+            "recorded_at": "2027-01-02T14:56:00+08:00",
             "is_night": false,
-            "sky_luma_median": 173.43,
-            "sky_luma_p90": 175.49,
-            "rb_ratio": 0.98,
-            "sky_std": 2.07
+            "sky_luma_median": 171.35,
+            "sky_luma_p90": 174.99,
+            "rb_ratio": 0.995,
+            "sky_std": 3.02
           },
           {
             "camera_code": "WGL",
             "camera_zh": "橫瀾島",
-            "recorded_at": "2027-01-02T14:06:00+08:00",
+            "recorded_at": "2027-01-02T14:56:00+08:00",
             "is_night": false,
-            "sky_luma_median": 156.67,
-            "sky_luma_p90": 176.02,
-            "rb_ratio": 0.861,
-            "sky_std": 12.83
+            "sky_luma_median": 160.59,
+            "sky_luma_p90": 180.72,
+            "rb_ratio": 0.951,
+            "sky_std": 13.31
           },
           {
             "camera_code": "CP1",
             "camera_zh": "中環碼頭",
-            "recorded_at": "2027-01-02T14:05:00+08:00",
+            "recorded_at": "2027-01-02T14:55:00+08:00",
             "is_night": false,
-            "sky_luma_median": 145.99,
-            "sky_luma_p90": 151.63,
-            "rb_ratio": 0.998,
-            "sky_std": 4.51
+            "sky_luma_median": 161.77,
+            "sky_luma_p90": 164.27,
+            "rb_ratio": 0.994,
+            "sky_std": 1.79
           }
         ],
         "charter_23_effect": {
@@ -4038,16 +4038,16 @@
         "grass_recorded_at": "2027-01-02T07:50:00+08:00",
         "radiative_cooling_delta_c": 6.2,
         "radiative_cooling_label": "晴朗強輻射冷卻（雲層薄／少雲）",
-        "diffuse_fraction": 0.91,
-        "diffuse_fraction_pct": 91,
-        "diffuse_recorded_at": "2027-01-02T13:50:00+08:00",
+        "diffuse_fraction": 0.96,
+        "diffuse_fraction_pct": 96,
+        "diffuse_recorded_at": "2027-01-02T14:50:00+08:00",
         "diffuse_label": "雲層／煙霞漫射為主"
       },
       "readiness": [
         {
           "key": "epd_pm25",
           "label": "東區 PM2.5 實測 vs. 模型對照",
-          "samples": 94,
+          "samples": 95,
           "target": 168,
           "unit": "小時",
           "status": "已啟用因果回測"
@@ -4063,7 +4063,7 @@
         {
           "key": "visibility",
           "label": "西灣河 10 分鐘實測能見度",
-          "samples": 96,
+          "samples": 97,
           "target": 288,
           "unit": "筆實測",
           "status": "持續每 10 分鐘入庫"
